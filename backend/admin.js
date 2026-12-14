@@ -1,4 +1,3 @@
-
 const express = require("express");
 const crypto = require("crypto");
 
@@ -55,14 +54,14 @@ function requireAdmin(req, res, next) {
   if (!verifyToken(req.cookies?.tl_admin)) {
     return res.status(401).json({
       success: false,
-      message: "অনুমতি নেই। আবার লগইন করুন।"
+      message: "আবার অ্যাডমিন লগইন করুন।"
     });
   }
 
   next();
 }
 
-// ADMIN LOGIN
+// LOGIN
 router.post("/login", (req, res) => {
   if (!ADMIN_PASSWORD || !SESSION_SECRET) {
     return res.status(500).json({
@@ -114,7 +113,7 @@ router.post("/login", (req, res) => {
   res.json({ success: true });
 });
 
-// ADMIN LOGOUT
+// LOGOUT
 router.post("/logout", (req, res) => {
   res.clearCookie("tl_admin", {
     httpOnly: true,
@@ -126,41 +125,26 @@ router.post("/logout", (req, res) => {
   res.json({ success: true });
 });
 
-// DASHBOARD STATISTICS
+// DASHBOARD STATS
 router.get("/stats", requireAdmin, async (req, res) => {
   try {
     const pool = req.app.locals.pool;
-
-    if (!pool) {
-      return res.status(500).json({
-        success: false,
-        message: "Database সংযুক্ত নেই।"
-      });
-    }
 
     const [users, sales] = await Promise.all([
       pool.query(`
         SELECT
           COUNT(*)::int AS total_members,
-          COUNT(*) FILTER (
-            WHERE account_status = 'active'
-          )::int AS active_members,
-          COUNT(*) FILTER (
-            WHERE account_status = 'pending'
-          )::int AS pending_members,
-          COUNT(*) FILTER (
-            WHERE account_status = 'suspended'
-          )::int AS suspended_members
+          COUNT(*) FILTER (WHERE account_status='active')::int AS active_members,
+          COUNT(*) FILTER (WHERE account_status='pending')::int AS pending_members,
+          COUNT(*) FILTER (WHERE account_status='suspended')::int AS suspended_members
         FROM users
       `),
 
       pool.query(`
-        SELECT
-          currency,
-          COALESCE(SUM(gross_amount), 0)::numeric(18,2)
-            AS paid_sales
+        SELECT currency,
+          COALESCE(SUM(gross_amount),0)::numeric(18,2) AS paid_sales
         FROM sales
-        WHERE status = 'paid'
+        WHERE status='paid'
         GROUP BY currency
         ORDER BY currency
       `)
@@ -173,32 +157,29 @@ router.get("/stats", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Admin stats error:", error.message);
-
+    console.error(error.message);
     res.status(500).json({
       success: false,
-      message: "হিসাব লোড করা যায়নি।"
+      message: "হিসাব লোড করা যায়নি।"
     });
   }
 });
 
-// TEN GENERATION TEAM REPORT
+// TEAM REPORT
 router.get("/team/:memberId", requireAdmin, async (req, res) => {
   try {
     const pool = req.app.locals.pool;
 
     const memberResult = await pool.query(
       `SELECT id, member_id, display_name, referral_code
-       FROM users
-       WHERE member_id = $1
-       LIMIT 1`,
+       FROM users WHERE member_id=$1 LIMIT 1`,
       [req.params.memberId]
     );
 
-    if (memberResult.rows.length === 0) {
+    if (!memberResult.rows.length) {
       return res.status(404).json({
         success: false,
-        message: "এই Member ID পাওয়া যায়নি।"
+        message: "সদস্য পাওয়া যায়নি।"
       });
     }
 
@@ -206,51 +187,33 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
 
     const result = await pool.query(`
       WITH RECURSIVE team AS (
-        SELECT
-          u.id,
-          u.member_id,
-          u.display_name,
-          u.account_status,
-          u.created_at,
-          1 AS generation,
-          ARRAY[$1::uuid, u.id] AS path
+        SELECT u.id,u.member_id,u.display_name,u.account_status,
+          u.created_at,1 AS generation,ARRAY[$1::uuid,u.id] AS path
         FROM users u
-        WHERE u.referred_by = $1
+        WHERE u.referred_by=$1
 
         UNION ALL
 
-        SELECT
-          child.id,
-          child.member_id,
-          child.display_name,
-          child.account_status,
-          child.created_at,
-          parent.generation + 1,
-          parent.path || child.id
-        FROM users child
-        JOIN team parent
-          ON child.referred_by = parent.id
-        WHERE parent.generation < 10
-          AND NOT child.id = ANY(parent.path)
+        SELECT c.id,c.member_id,c.display_name,c.account_status,
+          c.created_at,p.generation+1,p.path||c.id
+        FROM users c
+        JOIN team p ON c.referred_by=p.id
+        WHERE p.generation<10
+          AND NOT c.id=ANY(p.path)
       )
-      SELECT
-        levels.generation,
+      SELECT levels.generation,
         COUNT(team.id)::int AS member_count,
         COALESCE(
-          json_agg(
-            json_build_object(
-              'memberId', team.member_id,
-              'name', team.display_name,
-              'status', team.account_status,
-              'joinedAt', team.created_at
-            )
-            ORDER BY team.created_at
-          ) FILTER (WHERE team.id IS NOT NULL),
+          json_agg(json_build_object(
+            'memberId',team.member_id,
+            'name',team.display_name,
+            'status',team.account_status
+          ) ORDER BY team.created_at)
+          FILTER(WHERE team.id IS NOT NULL),
           '[]'::json
         ) AS members
-      FROM generate_series(1, 10) AS levels(generation)
-      LEFT JOIN team
-        ON team.generation = levels.generation
+      FROM generate_series(1,10) AS levels(generation)
+      LEFT JOIN team ON team.generation=levels.generation
       GROUP BY levels.generation
       ORDER BY levels.generation
     `, [member.id]);
@@ -262,8 +225,7 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
     }));
 
     const totalMembers = generations.reduce(
-      (sum, item) => sum + item.memberCount,
-      0
+      (sum, item) => sum + item.memberCount, 0
     );
 
     res.json({
@@ -274,8 +236,7 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Team report error:", error.message);
-
+    console.error(error.message);
     res.status(500).json({
       success: false,
       message: "টিম রিপোর্ট লোড করা যায়নি।"
@@ -283,41 +244,131 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
   }
 });
 
+// ASSIGN EXISTING MEMBER TO TEAM
+router.post("/team/assign", requireAdmin, async (req, res) => {
+  const { memberId, parentMemberId } = req.body || {};
+
+  if (!memberId || !parentMemberId || memberId === parentMemberId) {
+    return res.status(400).json({
+      success: false,
+      message: "দুটি আলাদা Member ID দিন।"
+    });
+  }
+
+  const pool = req.app.locals.pool;
+  if (!pool) {
+    return res.status(500).json({
+      success: false,
+      message: "Database সংযুক্ত নেই।"
+    });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const targetResult = await client.query(
+      `SELECT id,member_id,referred_by
+       FROM users WHERE member_id=$1 FOR UPDATE`,
+      [memberId]
+    );
+
+    const parentResult = await client.query(
+      `SELECT id,member_id
+       FROM users WHERE member_id=$1 FOR UPDATE`,
+      [parentMemberId]
+    );
+
+    if (!targetResult.rows.length || !parentResult.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({
+        success: false,
+        message: "সদস্য পাওয়া যায়নি।"
+      });
+    }
+
+    const target = targetResult.rows[0];
+    const parent = parentResult.rows[0];
+
+    if (target.referred_by) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        success: false,
+        message: "সদস্য আগে থেকেই অন্য টিমে যুক্ত।"
+      });
+    }
+
+    const cycle = await client.query(`
+      WITH RECURSIVE descendants AS (
+        SELECT id FROM users WHERE id=$1
+        UNION
+        SELECT u.id FROM users u
+        JOIN descendants d ON u.referred_by=d.id
+      )
+      SELECT EXISTS(
+        SELECT 1 FROM descendants WHERE id=$2
+      ) AS creates_cycle
+    `, [target.id, parent.id]);
+
+    if (cycle.rows[0].creates_cycle) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        success: false,
+        message: "এই সম্পর্ক তৈরি করা যাবে না।"
+      });
+    }
+
+    await client.query(
+      `UPDATE users SET referred_by=$1 WHERE id=$2`,
+      [parent.id, target.id]
+    );
+
+    await client.query("COMMIT");
+
+    res.json({
+      success: true,
+      message: "সদস্য টিমে যুক্ত হয়েছে।",
+      member: target.member_id,
+      teamLeader: parent.member_id
+    });
+
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error(error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "টিমে যুক্ত করা যায়নি।"
+    });
+  } finally {
+    client.release();
+  }
+});
+
 // PENDING MEMBERS
 router.get("/pending-users", requireAdmin, async (req, res) => {
   try {
-    const pool = req.app.locals.pool;
-
-    const result = await pool.query(`
-      SELECT
-        id,
-        member_id,
-        display_name,
-        phone,
-        referral_code,
-        created_at
+    const result = await req.app.locals.pool.query(`
+      SELECT id,member_id,display_name,phone,referral_code,created_at
       FROM users
-      WHERE account_status = 'pending'
+      WHERE account_status='pending'
       ORDER BY created_at ASC
       LIMIT 200
     `);
 
-    res.json({
-      success: true,
-      users: result.rows
-    });
+    res.json({ success: true, users: result.rows });
 
   } catch (error) {
-    console.error("Admin users error:", error.message);
-
+    console.error(error.message);
     res.status(500).json({
       success: false,
-      message: "সদস্যদের তথ্য লোড হয়নি।"
+      message: "সদস্যদের তথ্য লোড হয়নি।"
     });
   }
 });
 
-// APPROVE OR SUSPEND MEMBER
+// APPROVE OR SUSPEND
 router.patch("/users/:id/status", requireAdmin, async (req, res) => {
   const status = req.body?.status;
 
@@ -329,35 +380,27 @@ router.patch("/users/:id/status", requireAdmin, async (req, res) => {
   }
 
   try {
-    const pool = req.app.locals.pool;
-
-    const result = await pool.query(
-      `UPDATE users
-       SET account_status = $1
-       WHERE id = $2
-       AND account_status = 'pending'
-       RETURNING id, member_id, account_status`,
+    const result = await req.app.locals.pool.query(
+      `UPDATE users SET account_status=$1
+       WHERE id=$2 AND account_status='pending'
+       RETURNING id,member_id,account_status`,
       [status, req.params.id]
     );
 
-    if (result.rowCount === 0) {
+    if (!result.rowCount) {
       return res.status(404).json({
         success: false,
         message: "সদস্য পাওয়া যায়নি অথবা আগে থেকেই অনুমোদিত।"
       });
     }
 
-    res.json({
-      success: true,
-      user: result.rows[0]
-    });
+    res.json({ success: true, user: result.rows[0] });
 
   } catch (error) {
-    console.error("Admin status error:", error.message);
-
+    console.error(error.message);
     res.status(500).json({
       success: false,
-      message: "পরিবর্তন করা যায়নি।"
+      message: "পরিবর্তন করা যায়নি।"
     });
   }
 });
