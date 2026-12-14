@@ -1,3 +1,4 @@
+
 const express = require("express");
 const crypto = require("crypto");
 const { promisify } = require("util");
@@ -19,6 +20,10 @@ function safeEqual(a, b) {
 }
 
 function sign(value) {
+  if (!SESSION_SECRET) {
+    throw new Error("Admin session secret missing");
+  }
+
   return crypto.createHmac("sha256", SESSION_SECRET)
     .update(value)
     .digest("hex");
@@ -80,6 +85,13 @@ function maskPhone(phone) {
     value.slice(-2);
 }
 
+function validReason(reason) {
+  return typeof reason === "string" &&
+    reason.trim().length >= 5 &&
+    reason.trim().length <= 500;
+}
+
+// Audit log
 async function auditLog(client, action, memberId, reason) {
   await client.query(
     `INSERT INTO admin_audit_log
@@ -189,9 +201,8 @@ router.get("/stats", requireAdmin, async (req, res) => {
       members: users.rows[0],
       paidSales: sales.rows
     });
-
   } catch (error) {
-    console.error(error.message);
+    console.error("Admin stats:", error.message);
 
     res.status(500).json({
       success: false,
@@ -260,19 +271,16 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
       members: row.members
     }));
 
-    const totalMembers = generations.reduce(
-      (sum, item) => sum + item.memberCount, 0
-    );
-
     res.json({
       success: true,
       member,
       generations,
-      totalMembers
+      totalMembers: generations.reduce(
+        (sum, item) => sum + item.memberCount, 0
+      )
     });
-
   } catch (error) {
-    console.error(error.message);
+    console.error("Team report:", error.message);
 
     res.status(500).json({
       success: false,
@@ -281,7 +289,7 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
   }
 });
 
-// ASSIGN EXISTING MEMBER TO TEAM
+// ASSIGN MEMBER TO TEAM
 router.post("/team/assign", requireAdmin, async (req, res) => {
   const { memberId, parentMemberId } = req.body || {};
 
@@ -293,14 +301,6 @@ router.post("/team/assign", requireAdmin, async (req, res) => {
   }
 
   const pool = req.app.locals.pool;
-
-  if (!pool) {
-    return res.status(500).json({
-      success: false,
-      message: "Database সংযুক্ত নেই।"
-    });
-  }
-
   const client = await pool.connect();
 
   try {
@@ -373,16 +373,14 @@ router.post("/team/assign", requireAdmin, async (req, res) => {
       member: target.member_id,
       teamLeader: parent.member_id
     });
-
   } catch (error) {
     await client.query("ROLLBACK");
-    console.error(error.message);
+    console.error("Team assign:", error.message);
 
     res.status(500).json({
       success: false,
       message: "টিমে যুক্ত করা যায়নি।"
     });
-
   } finally {
     client.release();
   }
@@ -403,9 +401,8 @@ router.get("/pending-users", requireAdmin, async (req, res) => {
       success: true,
       users: result.rows
     });
-
   } catch (error) {
-    console.error(error.message);
+    console.error("Pending users:", error.message);
 
     res.status(500).json({
       success: false,
@@ -444,9 +441,8 @@ router.patch("/users/:id/status", requireAdmin, async (req, res) => {
       success: true,
       user: result.rows[0]
     });
-
   } catch (error) {
-    console.error(error.message);
+    console.error("User status:", error.message);
 
     res.status(500).json({
       success: false,
@@ -487,9 +483,8 @@ router.get("/members", requireAdmin, async (req, res) => {
         status: user.account_status
       }))
     });
-
   } catch (error) {
-    console.error(error.message);
+    console.error("Member search:", error.message);
 
     res.status(500).json({
       success: false,
@@ -499,208 +494,184 @@ router.get("/members", requireAdmin, async (req, res) => {
 });
 
 // CHANGE MEMBER STATUS
-router.patch(
-  "/members/:memberId/status",
-  requireAdmin,
-  async (req, res) => {
-    const { status, reason } = req.body || {};
+router.patch("/members/:memberId/status", requireAdmin, async (req, res) => {
+  const { status, reason } = req.body || {};
 
-    if (!["active", "pending", "suspended"].includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message: "সঠিক Status নির্বাচন করুন।"
-      });
-    }
-
-    if (
-      typeof reason !== "string" ||
-      reason.trim().length < 5 ||
-      reason.trim().length > 500
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "পরিবর্তনের কারণ লিখুন।"
-      });
-    }
-
-    const client = await req.app.locals.pool.connect();
-
-    try {
-      await client.query("BEGIN");
-
-      const updated = await client.query(
-        `UPDATE users
-         SET account_status=$1
-         WHERE member_id=$2
-         RETURNING member_id,display_name,account_status`,
-        [status, req.params.memberId]
-      );
-
-      if (!updated.rowCount) {
-        await client.query("ROLLBACK");
-
-        return res.status(404).json({
-          success: false,
-          message: "সদস্য পাওয়া যায়নি।"
-        });
-      }
-
-      await auditLog(
-        client,
-        "member_status_changed",
-        updated.rows[0].member_id,
-        reason.trim()
-      );
-
-      await client.query("COMMIT");
-
-      res.json({
-        success: true,
-        member: updated.rows[0],
-        message: "সদস্যের Status পরিবর্তন হয়েছে।"
-      });
-
-    } catch (error) {
-      await client.query("ROLLBACK");
-      console.error(error.message);
-
-      res.status(500).json({
-        success: false,
-        message: "Status পরিবর্তন করা যায়নি।"
-      });
-
-    } finally {
-      client.release();
-    }
+  if (!["active", "pending", "suspended"].includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: "সঠিক Status নির্বাচন করুন।"
+    });
   }
-);
 
-// TRANSFER ACCOUNT TO A NEW OWNER
-router.post(
-  "/members/:memberId/transfer",
-  requireAdmin,
-  async (req, res) => {
-    const {
-      newName,
-      newPhone,
-      newPassword,
-      reason
-    } = req.body || {};
+  if (!validReason(reason)) {
+    return res.status(400).json({
+      success: false,
+      message: "পরিবর্তনের কারণ কমপক্ষে ৫ অক্ষরে লিখুন।"
+    });
+  }
 
-    if (
-      typeof newName !== "string" ||
-      newName.trim().length < 2 ||
-      newName.trim().length > 100
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "নতুন মালিকের সঠিক নাম লিখুন।"
-      });
-    }
+  const pool = req.app.locals.pool;
+  const client = await pool.connect();
 
-    if (
-      typeof newPhone !== "string" ||
-      !/^\+?[0-9]{8,15}$/.test(newPhone.trim())
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "সঠিক ফোন নম্বর লিখুন।"
-      });
-    }
+  try {
+    await client.query("BEGIN");
 
-    if (
-      typeof newPassword !== "string" ||
-      newPassword.length < 10 ||
-      newPassword.length > 128
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।"
-      });
-    }
+    const updated = await client.query(
+      `UPDATE users
+       SET account_status=$1
+       WHERE member_id=$2
+       RETURNING member_id,display_name,account_status`,
+      [status, req.params.memberId]
+    );
 
-    if (
-      typeof reason !== "string" ||
-      reason.trim().length < 5 ||
-      reason.trim().length > 500
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "হস্তান্তরের কারণ ও যাচাইয়ের নোট লিখুন।"
-      });
-    }
-
-    const client = await req.app.locals.pool.connect();
-
-    try {
-      const passwordHash = await hashPassword(newPassword);
-
-      await client.query("BEGIN");
-
-      const result = await client.query(
-        `UPDATE users
-         SET display_name=$1,
-             phone=$2,
-             password_hash=$3,
-             phone_verified_at=NULL,
-             account_status='pending'
-         WHERE member_id=$4
-         RETURNING member_id,display_name,account_status`,
-        [
-          newName.trim(),
-          newPhone.trim(),
-          passwordHash,
-          req.params.memberId
-        ]
-      );
-
-      if (!result.rowCount) {
-        await client.query("ROLLBACK");
-
-        return res.status(404).json({
-          success: false,
-          message: "সদস্য পাওয়া যায়নি।"
-        });
-      }
-
-      await auditLog(
-        client,
-        "account_transferred",
-        result.rows[0].member_id,
-        reason.trim()
-      );
-
-      await client.query("COMMIT");
-
-      res.json({
-        success: true,
-        member: result.rows[0],
-        message:
-          "অ্যাকাউন্ট হস্তান্তর হয়েছে। নতুন মালিকের ফোন যাচাই করে তারপর Active করুন।"
-      });
-
-    } catch (error) {
+    if (!updated.rowCount) {
       await client.query("ROLLBACK");
 
-      if (error.code === "23505") {
-        return res.status(409).json({
-          success: false,
-          message: "এই ফোন নম্বর অন্য সদস্য ব্যবহার করছেন।"
-        });
-      }
-
-      console.error(error.message);
-
-      res.status(500).json({
+      return res.status(404).json({
         success: false,
-        message: "অ্যাকাউন্ট হস্তান্তর করা যায়নি।"
+        message: "সদস্য পাওয়া যায়নি।"
       });
-
-    } finally {
-      client.release();
     }
+
+    await auditLog(
+      client,
+      "member_status_changed",
+      updated.rows[0].member_id,
+      reason.trim()
+    );
+
+    await client.query("COMMIT");
+
+    res.json({
+      success: true,
+      member: updated.rows[0],
+      message: "সদস্যের Status পরিবর্তন হয়েছে।"
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Change member status:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Status পরিবর্তন করা যায়নি।"
+    });
+  } finally {
+    client.release();
   }
-);
+});
+
+// TRANSFER ACCOUNT TO NEW OWNER
+router.post("/members/:memberId/transfer", requireAdmin, async (req, res) => {
+  const { newName, newPhone, newPassword, reason } = req.body || {};
+
+  if (
+    typeof newName !== "string" ||
+    newName.trim().length < 2 ||
+    newName.trim().length > 100
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "নতুন মালিকের সঠিক নাম লিখুন।"
+    });
+  }
+
+  if (
+    typeof newPhone !== "string" ||
+    !/^\+?[0-9]{8,15}$/.test(newPhone.trim())
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "সঠিক ফোন নম্বর লিখুন।"
+    });
+  }
+
+  if (
+    typeof newPassword !== "string" ||
+    newPassword.length < 10 ||
+    newPassword.length > 128
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।"
+    });
+  }
+
+  if (!validReason(reason)) {
+    return res.status(400).json({
+      success: false,
+      message: "হস্তান্তরের কারণ লিখুন।"
+    });
+  }
+
+  const client = await req.app.locals.pool.connect();
+
+  try {
+    const passwordHash = await hashPassword(newPassword);
+
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `UPDATE users
+       SET display_name=$1,
+           phone=$2,
+           password_hash=$3,
+           phone_verified_at=NULL,
+           account_status='pending'
+       WHERE member_id=$4
+       RETURNING member_id,display_name,account_status`,
+      [
+        newName.trim(),
+        newPhone.trim(),
+        passwordHash,
+        req.params.memberId
+      ]
+    );
+
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+
+      return res.status(404).json({
+        success: false,
+        message: "সদস্য পাওয়া যায়নি।"
+      });
+    }
+
+    await auditLog(
+      client,
+      "account_transferred",
+      result.rows[0].member_id,
+      reason.trim()
+    );
+
+    await client.query("COMMIT");
+
+    res.json({
+      success: true,
+      member: result.rows[0],
+      message:
+        "অ্যাকাউন্ট হস্তান্তর হয়েছে। নতুন মালিকের পরিচয় যাচাই করে তারপর Active করুন।"
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "এই ফোন নম্বর অন্য সদস্য ব্যবহার করছেন।"
+      });
+    }
+
+    console.error("Account transfer:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "অ্যাকাউন্ট হস্তান্তর করা যায়নি।"
+    });
+  } finally {
+    client.release();
+  }
+});
 
 module.exports = router;
-    
+                  
