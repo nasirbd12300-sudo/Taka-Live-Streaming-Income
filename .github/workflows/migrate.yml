@@ -1,0 +1,27 @@
+
+name: Run Database Migration
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run database migration
+        run: node backend/migrate.js
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          
