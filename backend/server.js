@@ -1,11 +1,36 @@
-
 const express = require("express");
 const { Pool } = require("pg");
 const path = require("path");
 
 const app = express();
+
 app.use(express.json({ limit: "20kb" }));
 
+// Cookie Parser (অতিরিক্ত প্যাকেজ লাগবে না)
+app.use((req, res, next) => {
+  req.cookies = {};
+
+  const cookieHeader = req.headers.cookie || "";
+
+  cookieHeader.split(";").forEach(cookie => {
+    const parts = cookie.trim().split("=");
+
+    if (parts.length >= 2) {
+      const key = parts.shift();
+      const value = parts.join("=");
+
+      try {
+        req.cookies[key] = decodeURIComponent(value);
+      } catch {
+        req.cookies[key] = value;
+      }
+    }
+  });
+
+  next();
+});
+
+// Database Connection
 const pool = process.env.DATABASE_URL
   ? new Pool({
       connectionString: process.env.DATABASE_URL,
@@ -18,11 +43,20 @@ app.locals.pool = pool;
 // Registration ও Login API
 app.use("/api/auth", require("./auth"));
 
-// Registration Form
+// Admin API
+app.use("/api/admin", require("./admin"));
+
+// Registration Page
 app.get("/register", (req, res) => {
   res.sendFile(path.join(__dirname, "../register.html"));
 });
 
+// Admin Panel Page
+app.get("/admin", (req, res) => {
+  res.sendFile(path.join(__dirname, "../admin.html"));
+});
+
+// Home
 app.get("/", (req, res) => {
   res.json({
     app: "Taka Live Streaming Income",
@@ -30,10 +64,12 @@ app.get("/", (req, res) => {
   });
 });
 
+// Server Health
 app.get("/api/health", (req, res) => {
   res.json({ success: true });
 });
 
+// Database Health
 app.get("/api/db-health", async (req, res) => {
   if (!pool) {
     return res.status(500).json({
@@ -44,12 +80,14 @@ app.get("/api/db-health", async (req, res) => {
 
   try {
     await pool.query("SELECT 1");
+
     res.json({
       success: true,
       database: "connected"
     });
   } catch (error) {
     console.error("Database connection failed:", error.message);
+
     res.status(500).json({
       success: false,
       database: "disconnected"
@@ -57,6 +95,7 @@ app.get("/api/db-health", async (req, res) => {
   }
 });
 
+// Start Server
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
