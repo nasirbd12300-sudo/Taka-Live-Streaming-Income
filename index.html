@@ -2,54 +2,201 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taka Live Streaming Income</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f5f8;font-family:Arial,sans-serif;color:#222}
-header{background:#6c35d5;color:white;padding:22px;text-align:center}
+body{margin:0;background:#f3f3f8;color:#222;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#5424b9,#914be8);color:white;padding:20px;text-align:center}
 header h2{margin:0}
-nav{display:flex;justify-content:space-around;background:white;padding:14px;position:sticky;top:0}
-nav a{color:#673ab7;text-decoration:none;font-size:14px}
-main{padding:16px}
-.card{background:white;padding:18px;margin:12px 0;border-radius:14px;box-shadow:0 2px 8px #ddd}
-button{background:#673ab7;color:white;border:0;padding:12px 18px;border-radius:8px}
-input{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px}
+.top{display:flex;justify-content:space-between;align-items:center;background:white;padding:12px;position:sticky;top:0;z-index:5}
+button{border:0;border-radius:9px;background:#7138cf;color:white;padding:12px;cursor:pointer}
+.top button{padding:9px 12px}
+main{padding:12px;padding-bottom:85px}
+.page{display:none}
+.page.active{display:block}
+.card{background:white;padding:17px;margin:12px 0;border-radius:14px;box-shadow:0 2px 9px #ddd}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.menu button{min-height:75px;font-size:15px}
+h3{color:#673ab7}
+input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 2px;box-shadow:0 -2px 10px #ddd;z-index:10}
+.bottom button{background:white;color:#6333b9;padding:8px 5px;font-size:12px}
+.note{color:#777;font-size:13px}
 </style>
 </head>
 <body>
+
 <header>
 <h2>💰 Taka Live</h2>
 <p>Live Streaming & Income Platform</p>
 </header>
-<nav>
-<a href="#home">হোম</a>
-<a href="#live">লাইভ</a>
-<a href="#wallet">ওয়ালেট</a>
-<a href="#profile">প্রোফাইল</a>
-</nav>
+
+<div class="top">
+<strong id="welcome">স্বাগতম!</strong>
+<button onclick="toggleLanguage()" id="language">English</button>
+</div>
+
 <main>
-<section id="home" class="card">
-<h2>স্বাগতম Taka Live-এ</h2>
-<p>লাইভ স্ট্রিমিং, বন্ধু ও পণ্য সেবার প্ল্যাটফর্ম।</p>
-<button onclick="alert('শীঘ্রই চালু হবে')">শুরু করুন</button>
+
+<section id="home" class="page active">
+<div class="card">
+<h2 data-bn="Taka Live-এ স্বাগতম" data-en="Welcome to Taka Live">Taka Live-এ স্বাগতম</h2>
+<p data-bn="লাইভ স্ট্রিমিং, বন্ধু, পণ্য ও সেবার প্ল্যাটফর্ম।" data-en="Live streaming, friends, products and services platform.">লাইভ স্ট্রিমিং, বন্ধু, পণ্য ও সেবার প্ল্যাটফর্ম।</p>
+</div>
+<h3 data-bn="আমাদের সেবা" data-en="Our Services">আমাদের সেবা</h3>
+<div class="menu">
+<button onclick="showPage('live')" data-bn="🔴 লাইভ স্ট্রিম" data-en="🔴 Live Streaming">🔴 লাইভ স্ট্রিম</button>
+<button onclick="showPage('friends')" data-bn="👥 বন্ধু" data-en="👥 Friends">👥 বন্ধু</button>
+<button onclick="showPage('chat')" data-bn="💬 চ্যাট" data-en="💬 Chat">💬 চ্যাট</button>
+<button onclick="showPage('gifts')" data-bn="🎁 গিফট" data-en="🎁 Gifts">🎁 গিফট</button>
+<button onclick="showPage('wallet')" data-bn="💳 ওয়ালেট" data-en="💳 Wallet">💳 ওয়ালেট</button>
+<button onclick="showPage('mlm')" data-bn="🌐 ১০ লেভেল MLM" data-en="🌐 10 Level MLM">🌐 ১০ লেভেল MLM</button>
+<button onclick="showPage('shop')" data-bn="🛍️ পণ্য ও সেবা" data-en="🛍️ Products & Services">🛍️ পণ্য ও সেবা</button>
+<button onclick="showPage('withdraw')" data-bn="🏦 টাকা উত্তোলন" data-en="🏦 Withdraw">🏦 টাকা উত্তোলন</button>
+<button onclick="showPage('profile')" data-bn="👤 প্রোফাইল" data-en="👤 Profile">👤 প্রোফাইল</button>
+<button onclick="showPage('admin')" data-bn="🛡️ অ্যাডমিন" data-en="🛡️ Admin">🛡️ অ্যাডমিন</button>
+</div>
 </section>
-<section id="live" class="card">
-<h3>🔴 লাইভ স্ট্রিমিং</h3>
-<p>লাইভ ফিচার শীঘ্রই চালু হবে।</p>
+
+<section id="live" class="page">
+<div class="card">
+<h3 data-bn="🔴 লাইভ স্ট্রিমিং" data-en="🔴 Live Streaming">🔴 লাইভ স্ট্রিমিং</h3>
+<p data-bn="লাইভ সম্প্রচার ও দর্শক দেখার সুবিধা এখানে যুক্ত হবে।" data-en="Live broadcasting and viewer features will be added here.">লাইভ সম্প্রচার ও দর্শক দেখার সুবিধা এখানে যুক্ত হবে।</p>
+<button onclick="demo()" data-bn="লাইভ শুরু করুন" data-en="Start Live">লাইভ শুরু করুন</button>
+</div>
 </section>
-<section id="wallet" class="card">
-<h3>💳 আমার ওয়ালেট</h3>
-<p>ব্যালেন্স: ৳০.০০</p>
-<p>বিকাশ | নগদ | রকেট</p>
+
+<section id="friends" class="page">
+<div class="card">
+<h3 data-bn="👥 বন্ধু" data-en="👥 Friends">👥 বন্ধু</h3>
+<input placeholder="সদস্যের নাম বা আইডি">
+<button onclick="demo()" data-bn="সদস্য খুঁজুন" data-en="Find Member">সদস্য খুঁজুন</button>
+</div>
 </section>
-<section id="profile" class="card">
-<h3>👤 সদস্য রেজিস্ট্রেশন</h3>
-<input placeholder="আপনার নাম">
-<input placeholder="মোবাইল নম্বর">
-<input type="password" placeholder="পাসওয়ার্ড">
-<button onclick="alert('এটি ডেমো। আসল রেজিস্ট্রেশন এখনো চালু নয়।')">রেজিস্ট্রেশন</button>
+
+<section id="chat" class="page">
+<div class="card">
+<h3 data-bn="💬 চ্যাট" data-en="💬 Chat">💬 চ্যাট</h3>
+<p data-bn="মেসেজিং সুবিধা পরে যুক্ত হবে।" data-en="Messaging will be added later.">মেসেজিং সুবিধা পরে যুক্ত হবে।</p>
+<input placeholder="Message">
+<button onclick="demo()" data-bn="পাঠান" data-en="Send">পাঠান</button>
+</div>
 </section>
+
+<section id="gifts" class="page">
+<div class="card">
+<h3 data-bn="🎁 ভার্চুয়াল গিফট" data-en="🎁 Virtual Gifts">🎁 ভার্চুয়াল গিফট</h3>
+<p>🌹 Rose | 💎 Diamond | ⭐ Star</p>
+<button onclick="demo()" data-bn="গিফট পাঠান" data-en="Send Gift">গিফট পাঠান</button>
+</div>
+</section>
+
+<section id="wallet" class="page">
+<div class="card">
+<h3 data-bn="💳 আমার ওয়ালেট" data-en="💳 My Wallet">💳 আমার ওয়ালেট</h3>
+<h2>৳ 0.00</h2>
+<p data-bn="ডেমো ব্যালেন্স" data-en="Demo Balance">ডেমো ব্যালেন্স</p>
+<p>bKash | Nagad | Rocket</p>
+<button onclick="showPage('withdraw')" data-bn="উইথড্র" data-en="Withdraw">উইথড্র</button>
+</div>
+</section>
+
+<section id="mlm" class="page">
+<div class="card">
+<h3 data-bn="🌐 ১০ লেভেল MLM" data-en="🌐 10 Level MLM">🌐 ১০ লেভেল MLM</h3>
+<p data-bn="যোগ্য ও যাচাইকৃত পণ্য বা সেবা বিক্রির উপর কমিশন হিসাবের ব্যবস্থা।" data-en="Commission calculation on eligible verified product or service sales.">যোগ্য ও যাচাইকৃত পণ্য বা সেবা বিক্রির উপর কমিশন হিসাবের ব্যবস্থা।</p>
+<div id="levels"></div>
+<p class="note" data-bn="শুধু বৈধ বিক্রয় থেকে কমিশন। সদস্য যোগদান বা জমার জন্য কমিশন নয়।" data-en="Commissions only from eligible sales, never recruitment or deposits.">শুধু বৈধ বিক্রয় থেকে কমিশন। সদস্য যোগদান বা জমার জন্য কমিশন নয়।</p>
+</div>
+</section>
+
+<section id="shop" class="page">
+<div class="card">
+<h3 data-bn="🛍️ পণ্য ও সেবা" data-en="🛍️ Products & Services">🛍️ পণ্য ও সেবা</h3>
+<p data-bn="পণ্যের তালিকা পরে যুক্ত হবে।" data-en="Product listings will be added later.">পণ্যের তালিকা পরে যুক্ত হবে।</p>
+<button onclick="demo()" data-bn="পণ্য দেখুন" data-en="View Products">পণ্য দেখুন</button>
+</div>
+</section>
+
+<section id="withdraw" class="page">
+<div class="card">
+<h3 data-bn="🏦 টাকা উত্তোলন" data-en="🏦 Withdraw Money">🏦 টাকা উত্তোলন</h3>
+<input type="number" placeholder="টাকার পরিমাণ / Amount">
+<select id="method" style="width:100%;padding:12px;margin:8px 0">
+<option>bKash</option><option>Nagad</option><option>Rocket</option>
+</select>
+<input placeholder="ওয়ালেট নম্বর / Wallet number">
+<button onclick="demo()" data-bn="উইথড্র অনুরোধ" data-en="Request Withdrawal">উইথড্র অনুরোধ</button>
+<p class="note" data-bn="এটি ডেমো ফর্ম। কোনো টাকা পাঠানো হবে না।" data-en="Demo form only. No money will be transferred.">এটি ডেমো ফর্ম। কোনো টাকা পাঠানো হবে না।</p>
+</div>
+</section>
+
+<section id="profile" class="page">
+<div class="card">
+<h3 data-bn="👤 সদস্য প্রোফাইল" data-en="👤 Member Profile">👤 সদস্য প্রোফাইল</h3>
+<input placeholder="আপনার নাম / Your name">
+<input placeholder="মোবাইল নম্বর / Phone number">
+<input type="email" placeholder="ইমেইল / Email">
+<input type="password" placeholder="পাসওয়ার্ড / Password">
+<button onclick="demo()" data-bn="রেজিস্ট্রেশন" data-en="Register">রেজিস্ট্রেশন</button>
+<p class="note" data-bn="আসল অ্যাকাউন্ট তৈরি এখনো চালু হয়নি।" data-en="Real account creation is not active yet.">আসল অ্যাকাউন্ট তৈরি এখনো চালু হয়নি।</p>
+</div>
+</section>
+
+<section id="admin" class="page">
+<div class="card">
+<h3 data-bn="🛡️ অ্যাডমিন প্যানেল" data-en="🛡️ Admin Panel">🛡️ অ্যাডমিন প্যানেল</h3>
+<input placeholder="Admin email">
+<input type="password" placeholder="Admin password">
+<button onclick="demo()" data-bn="অ্যাডমিন লগইন" data-en="Admin Login">অ্যাডমিন লগইন</button>
+<p class="note" data-bn="এটি শুধু ডিজাইন। নিরাপদ অ্যাডমিন লগইন পরে ব্যাকএন্ডে তৈরি হবে।" data-en="Design only. Secure admin authentication requires a backend.">এটি শুধু ডিজাইন। নিরাপদ অ্যাডমিন লগইন পরে ব্যাকএন্ডে তৈরি হবে।</p>
+</div>
+</section>
+
+<section id="settings" class="page">
+<div class="card">
+<h3 data-bn="⚙️ সেটিংস" data-en="⚙️ Settings">⚙️ সেটিংস</h3>
+<button onclick="toggleLanguage()" data-bn="ভাষা পরিবর্তন" data-en="Change Language">ভাষা পরিবর্তন</button>
+</div>
+</section>
+
 </main>
+
+<div class="bottom">
+<button onclick="showPage('home')">🏠<br><span data-bn="হোম" data-en="Home">হোম</span></button>
+<button onclick="showPage('live')">🔴<br><span data-bn="লাইভ" data-en="Live">লাইভ</span></button>
+<button onclick="showPage('wallet')">💳<br><span data-bn="ওয়ালেট" data-en="Wallet">ওয়ালেট</span></button>
+<button onclick="showPage('profile')">👤<br><span data-bn="প্রোফাইল" data-en="Profile">প্রোফাইল</span></button>
+<button onclick="showPage('settings')">⚙️<br><span data-bn="সেটিংস" data-en="Settings">সেটিংস</span></button>
+</div>
+
+<script>
+let lang="bn";
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+window.scrollTo(0,0);
+}
+function toggleLanguage(){
+lang=lang==="bn"?"en":"bn";
+document.documentElement.lang=lang;
+document.querySelectorAll("[data-bn]").forEach(el=>{
+el.textContent=el.getAttribute("data-"+lang);
+});
+document.getElementById("language").textContent=lang==="bn"?"English":"বাংলা";
+document.getElementById("welcome").textContent=lang==="bn"?"স্বাগতম!":"Welcome!";
+}
+function demo(){
+alert(lang==="bn"?"এটি ডেমো। এই সুবিধা চালু করতে ব্যাকএন্ড তৈরি করতে হবে।":"This is a demo. A backend is required to activate this feature.");
+}
+let levels=document.getElementById("levels");
+for(let i=1;i<=10;i++){
+let p=document.createElement("p");
+p.textContent=(lang==="bn"?"লেভেল ":"Level ")+i;
+levels.appendChild(p);
+}
+</script>
 </body>
-</html>
+  </html>
+  
