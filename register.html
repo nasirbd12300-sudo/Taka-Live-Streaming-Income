@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taka Live Streaming Income - Register</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4fa;font-family:Arial,sans-serif;color:#222}
+.container{max-width:430px;margin:35px auto;padding:25px;background:white;border-radius:18px;box-shadow:0 5px 25px #0001}
+.logo{text-align:center;color:#6741d9;font-size:27px;font-weight:bold}
+h2{text-align:center;margin-bottom:8px}
+.sub{text-align:center;color:#777;font-size:14px;margin-bottom:25px}
+label{display:block;margin:14px 0 6px;font-weight:bold;font-size:14px}
+input{width:100%;padding:13px;border:1px solid #ddd;border-radius:9px;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:9px;background:#6741d9;color:white;font-size:17px;font-weight:bold;margin-top:20px}
+button:disabled{opacity:.6}
+.lang{text-align:right}
+.lang button{width:auto;padding:7px 12px;margin:0;background:#eee;color:#333;font-size:13px}
+#message{margin-top:15px;text-align:center;font-size:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="lang"><button type="button" onclick="toggleLanguage()">বাংলা / English</button></div>
+<div class="logo">Taka Live</div>
+<h2 id="heading">নতুন অ্যাকাউন্ট খুলুন</h2>
+<p class="sub" id="subtitle">Taka Live Streaming Income-এ স্বাগতম</p>
+
+<form id="registerForm">
+<label id="nameLabel">আপনার নাম</label>
+<input id="name" type="text" minlength="2" maxlength="80" required>
+
+<label id="phoneLabel">মোবাইল নম্বর</label>
+<input id="phone" type="tel" placeholder="01XXXXXXXXX" required>
+
+<label id="passwordLabel">পাসওয়ার্ড</label>
+<input id="password" type="password" minlength="10" required>
+
+<label id="refLabel">রেফারেল কোড (ঐচ্ছিক)</label>
+<input id="referral" type="text">
+
+<button id="submitButton" type="submit">অ্যাকাউন্ট তৈরি করুন</button>
+</form>
+<div id="message" role="status"></div>
+</div>
+
+<script>
+let english = false;
+
+function toggleLanguage(){
+  english = !english;
+  const t = english ? {
+    heading:"Create New Account",
+    subtitle:"Welcome to Taka Live Streaming Income",
+    name:"Your Name",
+    phone:"Mobile Number",
+    password:"Password (minimum 10 characters)",
+    ref:"Referral Code (optional)",
+    submit:"Create Account"
+  } : {
+    heading:"নতুন অ্যাকাউন্ট খুলুন",
+    subtitle:"Taka Live Streaming Income-এ স্বাগতম",
+    name:"আপনার নাম",
+    phone:"মোবাইল নম্বর",
+    password:"পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)",
+    ref:"রেফারেল কোড (ঐচ্ছিক)",
+    submit:"অ্যাকাউন্ট তৈরি করুন"
+  };
+
+  document.getElementById("heading").textContent=t.heading;
+  document.getElementById("subtitle").textContent=t.subtitle;
+  document.getElementById("nameLabel").textContent=t.name;
+  document.getElementById("phoneLabel").textContent=t.phone;
+  document.getElementById("passwordLabel").textContent=t.password;
+  document.getElementById("refLabel").textContent=t.ref;
+  document.getElementById("submitButton").textContent=t.submit;
+}
+
+document.getElementById("registerForm").addEventListener("submit",async function(e){
+  e.preventDefault();
+
+  const button=document.getElementById("submitButton");
+  const message=document.getElementById("message");
+
+  button.disabled=true;
+  message.textContent=english?"Creating account...":"অ্যাকাউন্ট তৈরি হচ্ছে...";
+
+  try{
+    const response=await fetch("/api/auth/register",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        display_name:document.getElementById("name").value.trim(),
+        phone:document.getElementById("phone").value.trim(),
+        password:document.getElementById("password").value,
+        referral_code:document.getElementById("referral").value.trim() || null
+      })
+    });
+
+    const data=await response.json();
+
+    if(!response.ok){
+      throw new Error(data.message || "Registration failed");
+    }
+
+    message.textContent=english
+      ?"Account created. Phone verification and approval are still required."
+      :"অ্যাকাউন্ট তৈরি হয়েছে। মোবাইল যাচাই ও অনুমোদন এখনো বাকি।";
+
+    this.reset();
+  }catch(error){
+    message.textContent=(english?"Error: ":"সমস্যা: ")+error.message;
+  }finally{
+    button.disabled=false;
+  }
+});
+</script>
+</body>
+</html>
