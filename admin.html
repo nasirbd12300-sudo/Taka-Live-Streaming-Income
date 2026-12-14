@@ -1,34 +1,40 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Taka Live Streaming Income - Admin</title>
+<title>Taka Live Streaming Income - Super Admin</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f3f8;font-family:Arial,sans-serif;color:#222}
 header{background:#5426a8;color:white;padding:18px;text-align:center}
 main{max-width:950px;margin:20px auto;padding:14px}
 .card{background:white;padding:18px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 10px #0001}
-input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:10px 0}
+input,select{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:8px 0}
 button{padding:11px 16px;border:0;border-radius:7px;color:white;background:#5426a8;margin:4px;cursor:pointer}
-button:disabled{opacity:.6}
+button:disabled{opacity:.6;cursor:not-allowed}
 .reject{background:#d33}
 .logout{background:#555}
+.secondary{background:#777}
 .hidden{display:none!important}
 .error{color:#c22}
 .success{color:#087b35}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .stat{background:#f4f0ff;padding:15px;border-radius:10px}
 .stat strong{display:block;font-size:25px;color:#5426a8;margin-top:8px}
-.sales-row,.member-line{padding:10px;border-bottom:1px solid #eee}
+.sales-row,.member-line{padding:10px;border-bottom:1px solid #eee;overflow-wrap:anywhere}
 .level-row{background:#faf9ff;margin:8px 0;padding:12px;border-radius:8px}
 .level-row summary{cursor:pointer;font-weight:bold}
-.muted{color:#666;font-size:13px}
+.muted{color:#666;font-size:13px;line-height:1.6}
+.member-card{border:1px solid #eee;padding:12px;border-radius:9px;margin:10px 0}
+.member-card h4{margin:4px 0 10px}
+label{display:block;font-weight:bold;margin-top:8px;font-size:14px}
+hr{border:0;border-top:1px solid #eee;margin:18px 0}
 @media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -40,10 +46,13 @@ button:disabled{opacity:.6}
 
 <section class="card" id="loginBox">
 <h3>অ্যাডমিন লগইন</h3>
+
 <form id="loginForm">
-<input type="password" id="password" placeholder="Admin Password" required>
+<input type="password" id="password"
+placeholder="Admin Password" required>
 <button type="submit" id="loginButton">লগইন</button>
 </form>
+
 <p id="message" class="error"></p>
 </section>
 
@@ -51,44 +60,124 @@ button:disabled{opacity:.6}
 
 <div class="card">
 <h3>সদস্যদের হিসাব</h3>
+
 <div class="stats">
 <div class="stat">মোট সদস্য<strong id="total">0</strong></div>
 <div class="stat">Active<strong id="active">0</strong></div>
 <div class="stat">Pending<strong id="pending">0</strong></div>
 <div class="stat">Suspended<strong id="suspended">0</strong></div>
 </div>
+
 <p id="statsError" class="error"></p>
 </div>
 
 <div class="card">
 <h3>Paid Sales — মুদ্রাভিত্তিক</h3>
 <div id="sales">লোড হচ্ছে...</div>
-<p class="muted">এটি মোট Paid Sales, প্ল্যাটফর্মের নিট আয় নয়। Live gifts ও commission এখানে অন্তর্ভুক্ত নয়।</p>
+<p class="muted">
+এটি মোট Paid Sales, প্ল্যাটফর্মের নিট আয় নয়।
+Live gifts ও commission এখানে অন্তর্ভুক্ত নয়।
+</p>
 </div>
 
 <div class="card">
 <h3>১০ জেনারেশনের টিম রিপোর্ট</h3>
-<input id="teamMemberId" placeholder="Member ID (যেমন TL100001)">
+
+<input id="teamMemberId"
+placeholder="Member ID (যেমন TL100001)">
+
 <button id="teamSearchButton">টিম খুঁজুন</button>
+
 <p id="teamError" class="error"></p>
 <div id="teamResult"></div>
 </div>
 
 <div class="card">
 <h3>পুরোনো সদস্যকে টিমে যুক্ত করুন</h3>
-<p class="muted">শুধু প্রকৃত ও সম্মত রেফারেল সম্পর্ক যুক্ত করবেন। আগে থেকেই অন্য টিমে থাকা সদস্যকে পুনরায় যুক্ত করা যাবে না।</p>
 
-<input id="assignMemberId" placeholder="যে সদস্যকে যুক্ত করবেন (যেমন TL100002)">
-<input id="assignParentId" placeholder="যার টিমে যুক্ত করবেন (যেমন TL100001)">
+<p class="muted">
+শুধু প্রকৃত ও সম্মত রেফারেল সম্পর্ক যুক্ত করবেন।
+আগে থেকেই অন্য টিমে থাকা সদস্যকে পুনরায় যুক্ত করা যাবে না।
+</p>
+
+<input id="assignMemberId"
+placeholder="যে সদস্যকে যুক্ত করবেন">
+
+<input id="assignParentId"
+placeholder="যার টিমে যুক্ত করবেন">
 
 <button id="assignButton">টিমে যুক্ত করুন</button>
 <p id="assignMessage"></p>
 </div>
 
+<!-- ALL MEMBER MANAGEMENT -->
+<div class="card">
+<h3>সব সদস্য নিয়ন্ত্রণ</h3>
+
+<p class="muted">
+Member ID, নাম অথবা ফোন নম্বরের অংশ দিয়ে সদস্য খুঁজুন।
+ফোন নম্বর আংশিক গোপন দেখানো হবে।
+</p>
+
+<input id="memberSearch"
+placeholder="Member ID / নাম / ফোন">
+
+<button id="memberSearchButton">সদস্য খুঁজুন</button>
+<p id="memberSearchMessage"></p>
+<div id="memberResults"></div>
+
+<!-- ACCOUNT TRANSFER -->
+<div id="transferPanel" class="hidden">
+
+<hr>
+
+<h3>অ্যাকাউন্ট হস্তান্তর</h3>
+
+<p class="muted">
+পুরোনো ও নতুন মালিকের সম্মতি এবং পরিচয় যাচাই ছাড়া
+হস্তান্তর করবেন না। হস্তান্তরের পর অ্যাকাউন্ট Pending হবে।
+Member ID ও Referral Team অপরিবর্তিত থাকবে।
+</p>
+
+<label>Member ID</label>
+<input id="transferMemberId" readonly>
+
+<label>নতুন মালিকের নাম</label>
+<input id="newOwnerName" maxlength="100"
+placeholder="নতুন মালিকের নাম">
+
+<label>নতুন মালিকের ফোন</label>
+<input id="newOwnerPhone" maxlength="16"
+placeholder="দেশের কোডসহ ফোন নম্বর">
+
+<label>নতুন পাসওয়ার্ড</label>
+<input id="newOwnerPassword" type="password"
+minlength="10" maxlength="128"
+placeholder="কমপক্ষে ১০ অক্ষর">
+
+<label>হস্তান্তরের কারণ ও যাচাইয়ের নোট</label>
+<input id="transferReason" maxlength="500"
+placeholder="কারণ লিখুন">
+
+<p class="muted">
+হস্তান্তরের আগে নতুন মালিকের ফোন ও পরিচয় যাচাই করুন।
+এই ফর্ম নিজে থেকে SMS OTP যাচাই করে না।
+</p>
+
+<button id="transferButton">অ্যাকাউন্ট হস্তান্তর করুন</button>
+<button id="cancelTransferButton" class="secondary">বাতিল</button>
+
+<p id="transferMessage"></p>
+</div>
+</div>
+
+<!-- PENDING MEMBERS -->
 <div class="card">
 <h3>অপেক্ষমাণ সদস্য</h3>
+
 <button id="refreshButton">রিফ্রেশ</button>
 <button class="logout" id="logoutButton">লগআউট</button>
+
 <p id="count"></p>
 <div id="users">লোড হচ্ছে...</div>
 </div>
@@ -105,41 +194,72 @@ async function api(url, options = {}) {
     ...options
   });
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি।");
+  }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      showLogin();
+    }
+
     throw new Error(data.message || "অনুরোধ সফল হয়নি।");
   }
 
   return data;
 }
 
-$("loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  $("loginButton").disabled = true;
+function showLogin() {
+  $("dashboard").classList.add("hidden");
+  $("loginBox").classList.remove("hidden");
+  $("password").value = "";
+}
+
+function setMessage(element, message, success = false) {
+  element.className = success ? "success" : "error";
+  element.textContent = message;
+}
+
+// LOGIN
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = $("loginButton");
+  button.disabled = true;
   $("message").textContent = "যাচাই হচ্ছে...";
 
   try {
     await api("/api/admin/login", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({password: $("password").value})
+      body: JSON.stringify({
+        password: $("password").value
+      })
     });
 
     $("loginBox").classList.add("hidden");
     $("dashboard").classList.remove("hidden");
     $("message").textContent = "";
+
     await refreshDashboard();
 
   } catch(error) {
     $("message").textContent = error.message;
   } finally {
-    $("loginButton").disabled = false;
+    button.disabled = false;
   }
 });
 
+// DASHBOARD
 async function refreshDashboard() {
-  await Promise.all([loadStats(), loadUsers()]);
+  await Promise.allSettled([
+    loadStats(),
+    loadUsers()
+  ]);
 }
 
 async function loadStats() {
@@ -157,7 +277,7 @@ async function loadStats() {
 
     $("sales").replaceChildren();
 
-    if (!data.paidSales || data.paidSales.length === 0) {
+    if (!data.paidSales || !data.paidSales.length) {
       $("sales").textContent = "এখনো কোনো Paid Sales নেই।";
       return;
     }
@@ -165,11 +285,14 @@ async function loadStats() {
     data.paidSales.forEach(item => {
       const row = document.createElement("div");
       row.className = "sales-row";
-      row.textContent = item.currency + " : " +
+
+      row.textContent =
+        item.currency + " : " +
         Number(item.paid_sales).toLocaleString("en-US", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
         });
+
       $("sales").appendChild(row);
     });
 
@@ -179,6 +302,7 @@ async function loadStats() {
   }
 }
 
+// PENDING MEMBERS
 async function loadUsers() {
   $("users").textContent = "লোড হচ্ছে...";
 
@@ -196,26 +320,28 @@ async function loadUsers() {
 
     users.forEach(user => {
       const card = document.createElement("div");
-      card.className = "card";
+      card.className = "member-card";
 
-      const title = document.createElement("h3");
+      const title = document.createElement("h4");
       title.textContent = user.display_name || "নাম নেই";
 
       const details = document.createElement("p");
-      details.textContent = "Member ID: " + user.member_id +
+      details.textContent =
+        "Member ID: " + user.member_id +
         " | ফোন: " + (user.phone || "নেই");
 
       const referral = document.createElement("p");
-      referral.textContent = "Referral Code: " + user.referral_code;
+      referral.textContent =
+        "Referral Code: " + user.referral_code;
 
       const approve = document.createElement("button");
       approve.textContent = "অনুমোদন";
-      approve.onclick = () => changeStatus(user.id, "active");
+      approve.onclick = () => changePendingStatus(user, "active");
 
       const suspend = document.createElement("button");
       suspend.className = "reject";
       suspend.textContent = "স্থগিত";
-      suspend.onclick = () => changeStatus(user.id, "suspended");
+      suspend.onclick = () => changePendingStatus(user, "suspended");
 
       card.append(title, details, referral, approve, suspend);
       $("users").appendChild(card);
@@ -226,8 +352,10 @@ async function loadUsers() {
   }
 }
 
+// TEAM REPORT
 async function searchTeam() {
   const memberId = $("teamMemberId").value.trim();
+
   $("teamError").textContent = "";
   $("teamResult").replaceChildren();
 
@@ -239,14 +367,19 @@ async function searchTeam() {
   $("teamResult").textContent = "রিপোর্ট খোঁজা হচ্ছে...";
 
   try {
-    const data = await api("/api/admin/team/" + encodeURIComponent(memberId));
+    const data = await api(
+      "/api/admin/team/" + encodeURIComponent(memberId)
+    );
+
     $("teamResult").replaceChildren();
 
     const heading = document.createElement("h3");
-    heading.textContent = data.member.display_name + " — " + data.member.member_id;
+    heading.textContent =
+      data.member.display_name + " — " + data.member.member_id;
 
     const total = document.createElement("h3");
-    total.textContent = "মোট ১০ জেনারেশনের সদস্য: " + data.totalMembers;
+    total.textContent =
+      "মোট ১০ জেনারেশনের সদস্য: " + data.totalMembers;
 
     $("teamResult").append(heading, total);
 
@@ -255,10 +388,13 @@ async function searchTeam() {
       details.className = "level-row";
 
       const summary = document.createElement("summary");
-      summary.textContent = level.generation + "ম জেনারেশন — " + level.memberCount + " জন";
+      summary.textContent =
+        level.generation + "ম জেনারেশন — " +
+        level.memberCount + " জন";
+
       details.appendChild(summary);
 
-      if (!level.members || level.members.length === 0) {
+      if (!level.members || !level.members.length) {
         const empty = document.createElement("p");
         empty.className = "muted";
         empty.textContent = "কোনো সদস্য নেই।";
@@ -267,8 +403,11 @@ async function searchTeam() {
         level.members.forEach(member => {
           const line = document.createElement("div");
           line.className = "member-line";
-          line.textContent = (member.name || "নাম নেই") + " | " +
+
+          line.textContent =
+            (member.name || "নাম নেই") + " | " +
             member.memberId + " | " + member.status;
+
           details.appendChild(line);
         });
       }
@@ -282,6 +421,7 @@ async function searchTeam() {
   }
 }
 
+// ASSIGN MEMBER TO TEAM
 async function assignMember() {
   const memberId = $("assignMemberId").value.trim();
   const parentMemberId = $("assignParentId").value.trim();
@@ -300,9 +440,9 @@ async function assignMember() {
     return;
   }
 
-  if (!confirm(memberId + " কে " + parentMemberId + " এর টিমে যুক্ত করবেন?")) {
-    return;
-  }
+  if (!confirm(
+    memberId + " কে " + parentMemberId + " এর টিমে যুক্ত করবেন?"
+  )) return;
 
   button.disabled = true;
   message.textContent = "কাজ চলছে...";
@@ -314,8 +454,11 @@ async function assignMember() {
       body: JSON.stringify({memberId, parentMemberId})
     });
 
-    message.className = "success";
-    message.textContent = data.message || "সদস্য টিমে যুক্ত হয়েছে।";
+    setMessage(
+      message,
+      data.message || "সদস্য টিমে যুক্ত হয়েছে।",
+      true
+    );
 
     $("teamMemberId").value = parentMemberId;
     $("assignMemberId").value = "";
@@ -325,22 +468,34 @@ async function assignMember() {
     await refreshDashboard();
 
   } catch(error) {
-    message.className = "error";
-    message.textContent = error.message;
+    setMessage(message, error.message);
   } finally {
     button.disabled = false;
   }
 }
 
-async function changeStatus(id, status) {
-  if (!confirm("আপনি কি এই পরিবর্তন করতে চান?")) return;
+// LEGACY PENDING STATUS
+async function changePendingStatus(user, status) {
+  const reason = prompt("পরিবর্তনের কারণ লিখুন:");
+
+  if (!reason || reason.trim().length < 5) {
+    alert("কমপক্ষে ৫ অক্ষরের কারণ লিখুন।");
+    return;
+  }
+
+  if (!confirm("এই সদস্যের Status পরিবর্তন করবেন?")) return;
 
   try {
-    await api("/api/admin/users/" + encodeURIComponent(id) + "/status", {
-      method: "PATCH",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({status})
-    });
+    await api(
+      "/api/admin/members/" +
+      encodeURIComponent(user.member_id) +
+      "/status",
+      {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({status, reason: reason.trim()})
+      }
+    );
 
     alert("সফল হয়েছে।");
     await refreshDashboard();
@@ -350,6 +505,211 @@ async function changeStatus(id, status) {
   }
 }
 
+// SEARCH MEMBERS
+async function searchMembers() {
+  const q = $("memberSearch").value.trim();
+  const message = $("memberSearchMessage");
+  const results = $("memberResults");
+
+  results.replaceChildren();
+
+  if (q.length < 2) {
+    setMessage(message, "কমপক্ষে ২ অক্ষর লিখুন।");
+    return;
+  }
+
+  message.textContent = "সদস্য খোঁজা হচ্ছে...";
+
+  try {
+    const data = await api(
+      "/api/admin/members?q=" + encodeURIComponent(q)
+    );
+
+    message.className = "success";
+    message.textContent =
+      "পাওয়া সদস্য: " + data.members.length + " জন";
+
+    if (!data.members.length) {
+      results.textContent = "কোনো সদস্য পাওয়া যায়নি।";
+      return;
+    }
+
+    data.members.forEach(member => {
+      const card = document.createElement("div");
+      card.className = "member-card";
+
+      const title = document.createElement("h4");
+      title.textContent = member.name || "নাম নেই";
+
+      const info = document.createElement("p");
+      info.textContent =
+        "Member ID: " + member.memberId +
+        " | ফোন: " + member.phone +
+        " | Status: " + member.status;
+
+      const status = document.createElement("select");
+
+      [
+        ["active", "Active"],
+        ["pending", "Pending"],
+        ["suspended", "Suspended"]
+      ].forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        status.appendChild(option);
+      });
+
+      status.value = member.status;
+
+      const changeButton = document.createElement("button");
+      changeButton.textContent = "Status পরিবর্তন";
+
+      changeButton.onclick = () =>
+        changeMemberStatus(member, status.value);
+
+      const transferButton = document.createElement("button");
+      transferButton.textContent = "মালিকানা হস্তান্তর";
+      transferButton.onclick = () => openTransfer(member);
+
+      card.append(title, info, status, changeButton, transferButton);
+      results.appendChild(card);
+    });
+
+  } catch(error) {
+    setMessage(message, error.message);
+  }
+}
+
+// CHANGE MEMBER STATUS
+async function changeMemberStatus(member, status) {
+  if (!["active", "pending", "suspended"].includes(status)) {
+    alert("সঠিক Status নির্বাচন করুন।");
+    return;
+  }
+
+  const reason = prompt("পরিবর্তনের কারণ লিখুন:");
+
+  if (!reason || reason.trim().length < 5) {
+    alert("কমপক্ষে ৫ অক্ষরের কারণ লিখুন।");
+    return;
+  }
+
+  if (!confirm(
+    member.memberId + " এর Status " + status + " করবেন?"
+  )) return;
+
+  try {
+    const data = await api(
+      "/api/admin/members/" +
+      encodeURIComponent(member.memberId) +
+      "/status",
+      {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          status,
+          reason: reason.trim()
+        })
+      }
+    );
+
+    alert(data.message || "Status পরিবর্তন হয়েছে।");
+
+    await searchMembers();
+    await refreshDashboard();
+
+  } catch(error) {
+    alert(error.message);
+  }
+}
+
+// OPEN TRANSFER FORM
+function openTransfer(member) {
+  $("transferPanel").classList.remove("hidden");
+
+  $("transferMemberId").value = member.memberId;
+  $("newOwnerName").value = "";
+  $("newOwnerPhone").value = "";
+  $("newOwnerPassword").value = "";
+  $("transferReason").value = "";
+  $("transferMessage").textContent = "";
+
+  $("transferPanel").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+// TRANSFER ACCOUNT
+async function transferAccount() {
+  const memberId = $("transferMemberId").value;
+  const newName = $("newOwnerName").value.trim();
+  const newPhone = $("newOwnerPhone").value.trim();
+  const newPassword = $("newOwnerPassword").value;
+  const reason = $("transferReason").value.trim();
+
+  const message = $("transferMessage");
+  const button = $("transferButton");
+
+  if (!memberId || !newName || !newPhone ||
+      !newPassword || !reason) {
+    setMessage(message, "সব তথ্য পূরণ করুন।");
+    return;
+  }
+
+  if (newPassword.length < 10 || newPassword.length > 128) {
+    setMessage(message, "পাসওয়ার্ড ১০ থেকে ১২৮ অক্ষরের হতে হবে।");
+    return;
+  }
+
+  if (reason.length < 5 || reason.length > 500) {
+    setMessage(message, "হস্তান্তরের কারণ ৫ থেকে ৫০০ অক্ষরের মধ্যে লিখুন।");
+    return;
+  }
+
+  if (!confirm(
+    "আপনি কি " + memberId +
+    " অ্যাকাউন্টটি নতুন মালিকের কাছে হস্তান্তর করতে চান?\n\n" +
+    "পুরোনো ও নতুন মালিকের সম্মতি এবং পরিচয় যাচাই করেছেন তো?"
+  )) return;
+
+  button.disabled = true;
+  message.textContent = "হস্তান্তর হচ্ছে...";
+
+  try {
+    const data = await api(
+      "/api/admin/members/" +
+      encodeURIComponent(memberId) +
+      "/transfer",
+      {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          newName,
+          newPhone,
+          newPassword,
+          reason
+        })
+      }
+    );
+
+    setMessage(message, data.message, true);
+
+    $("newOwnerPassword").value = "";
+    $("transferPanel").classList.add("hidden");
+
+    await searchMembers();
+    await refreshDashboard();
+
+  } catch(error) {
+    setMessage(message, error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// LOGOUT
 async function logout() {
   try {
     await api("/api/admin/logout", {method: "POST"});
@@ -357,15 +717,32 @@ async function logout() {
     alert(error.message);
   }
 
-  $("dashboard").classList.add("hidden");
-  $("loginBox").classList.remove("hidden");
-  $("password").value = "";
+  showLogin();
 }
 
+// EVENT LISTENERS
 $("teamSearchButton").addEventListener("click", searchTeam);
 $("assignButton").addEventListener("click", assignMember);
 $("refreshButton").addEventListener("click", refreshDashboard);
 $("logoutButton").addEventListener("click", logout);
+
+$("memberSearchButton").addEventListener(
+  "click",
+  searchMembers
+);
+
+$("memberSearch").addEventListener("keydown", event => {
+  if (event.key === "Enter") searchMembers();
+});
+
+$("transferButton").addEventListener(
+  "click",
+  transferAccount
+);
+
+$("cancelTransferButton").addEventListener("click", () => {
+  $("transferPanel").classList.add("hidden");
+});
 </script>
 
 </body>
