@@ -1,0 +1,12 @@
+{
+  "name": "taka-live-streaming-income",
+  "version": "1.0.0",
+  "description": "Taka Live Streaming Income Backend",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
