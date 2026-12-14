@@ -1,3 +1,4 @@
+
 const express = require("express");
 const crypto = require("crypto");
 const { promisify } = require("util");
@@ -26,7 +27,11 @@ router.post("/register", async (req, res) => {
     });
   }
 
-  const { phone, display_name, password, referral_code } = req.body;
+  const { phone, display_name, password } = req.body;
+
+  const referralCode = typeof req.body.referral_code === "string"
+    ? req.body.referral_code.trim().toUpperCase()
+    : "";
 
   if (!phone || !display_name || !password) {
     return res.status(400).json({
@@ -35,8 +40,8 @@ router.post("/register", async (req, res) => {
     });
   }
 
-  const cleanPhone = phone.replace(/[\s-]/g, "");
-  const cleanName = display_name.trim();
+  const cleanPhone = String(phone).replace(/[\s-]/g, "");
+  const cleanName = String(display_name).trim();
 
   if (!/^\+?[0-9]{10,15}$/.test(cleanPhone)) {
     return res.status(400).json({
@@ -45,32 +50,56 @@ router.post("/register", async (req, res) => {
     });
   }
 
-  if (password.length < 10) {
+  if (typeof password !== "string" || password.length < 10) {
     return res.status(400).json({
       success: false,
       message: "পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে"
     });
   }
 
-  if (!cleanName) {
+  if (!cleanName || cleanName.length > 80) {
     return res.status(400).json({
       success: false,
-      message: "আপনার নাম লিখুন"
+      message: "সঠিক নাম লিখুন"
     });
   }
 
+  const client = await pool.connect();
+
   try {
+    await client.query("BEGIN");
+
+    let referredBy = null;
+
+    // Referral Code যাচাই
+    if (referralCode) {
+      const parent = await client.query(
+        `SELECT id
+         FROM users
+         WHERE UPPER(referral_code) = $1
+         LIMIT 1`,
+        [referralCode]
+      );
+
+      if (parent.rows.length === 0) {
+        await client.query("ROLLBACK");
+
+        return res.status(400).json({
+          success: false,
+          message: "রেফারেল কোড সঠিক নয়। আবার পরীক্ষা করুন।"
+        });
+      }
+
+      referredBy = parent.rows[0].id;
+    }
+
     const passwordHash = await hashPassword(password);
     const referral = generateReferralCode();
 
-    // Member ID ডেটাবেজ নিজে তৈরি করবে
-    const result = await pool.query(
+    const result = await client.query(
       `INSERT INTO users
        (phone, display_name, password_hash, referral_code, referred_by)
-       VALUES (
-         $1, $2, $3, $4,
-         (SELECT id FROM users WHERE referral_code = $5)
-       )
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING
          id,
          member_id,
@@ -83,15 +112,18 @@ router.post("/register", async (req, res) => {
         cleanName,
         passwordHash,
         referral,
-        referral_code || null
+        referredBy
       ]
     );
+
+    await client.query("COMMIT");
 
     const user = result.rows[0];
 
     res.status(201).json({
       success: true,
       message: "অ্যাকাউন্ট তৈরি হয়েছে। অ্যাডমিন অনুমোদনের অপেক্ষায় আছে।",
+      referral_applied: Boolean(referredBy),
       user: {
         id: user.id,
         member_id: user.member_id,
@@ -103,6 +135,8 @@ router.post("/register", async (req, res) => {
     });
 
   } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+
     if (error.code === "23505") {
       return res.status(409).json({
         success: false,
@@ -116,10 +150,12 @@ router.post("/register", async (req, res) => {
       success: false,
       message: "অ্যাকাউন্ট তৈরি করা যায়নি"
     });
+  } finally {
+    client.release();
   }
 });
 
-// লগইন: SMS যাচাই নয়, শুধু অ্যাডমিন অনুমোদন লাগবে
+// লগইন
 router.post("/login", async (req, res) => {
   const pool = req.app.locals.pool;
 
@@ -139,7 +175,7 @@ router.post("/login", async (req, res) => {
     });
   }
 
-  const cleanPhone = phone.replace(/[\s-]/g, "");
+  const cleanPhone = String(phone).replace(/[\s-]/g, "");
 
   try {
     const result = await pool.query(
