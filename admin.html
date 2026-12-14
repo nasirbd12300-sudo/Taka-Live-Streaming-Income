@@ -9,38 +9,73 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f1f3f8;font-family:Arial,sans-serif;color:#222}
 header{background:#5426a8;color:white;padding:18px;text-align:center}
-main{max-width:850px;margin:20px auto;padding:15px}
-.card{background:white;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 10px #0001}
+main{max-width:900px;margin:20px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 10px #0001}
 input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:10px 0}
 button{padding:11px 16px;border:0;border-radius:7px;color:white;background:#5426a8;margin:4px;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
 .reject{background:#d33}
 .logout{background:#555}
 .user{border:1px solid #ddd;padding:14px;border-radius:9px;margin:12px 0}
 small{color:#666}
-.hidden{display:none}
-#message{margin:10px 0;color:#b22}
+.hidden{display:none!important}
+#message,.error{color:#c22;margin:10px 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#f4f0ff;padding:15px;border-radius:10px}
+.stat strong{display:block;font-size:25px;color:#5426a8;margin-top:8px}
+.sales-row{padding:11px;border-bottom:1px solid #eee}
+.actions{margin-top:12px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
+
 <header>
 <h2>Taka Live Streaming Income</h2>
 <p>Super Admin Panel</p>
 </header>
 
 <main>
+
 <section class="card" id="loginBox">
 <h3>অ্যাডমিন লগইন</h3>
-<input type="password" id="password" placeholder="Admin Password">
-<button onclick="login()">লগইন</button>
+<form id="loginForm">
+<input type="password" id="password" placeholder="Admin Password" required>
+<button type="submit" id="loginButton">লগইন</button>
+</form>
 <p id="message"></p>
 </section>
 
-<section class="card hidden" id="dashboard">
+<section id="dashboard" class="hidden">
+
+<div class="card">
+<h3>সদস্যদের হিসাব</h3>
+<div class="stats">
+<div class="stat">মোট সদস্য<strong id="total">0</strong></div>
+<div class="stat">Active<strong id="active">0</strong></div>
+<div class="stat">Pending<strong id="pending">0</strong></div>
+<div class="stat">Suspended<strong id="suspended">0</strong></div>
+</div>
+<p id="statsError" class="error"></p>
+</div>
+
+<div class="card">
+<h3>Paid Sales — মুদ্রাভিত্তিক</h3>
+<div id="sales">লোড হচ্ছে...</div>
+<small>
+এটি মোট Paid Sales-এর পরিমাণ, প্ল্যাটফর্মের নিট আয় নয়।
+Live gifts ও commission এখানে অন্তর্ভুক্ত নয়।
+</small>
+</div>
+
+<div class="card">
 <h3>অপেক্ষমাণ সদস্য</h3>
-<button onclick="loadUsers()">রিফ্রেশ</button>
+<button onclick="refreshDashboard()">রিফ্রেশ</button>
 <button class="logout" onclick="logout()">লগআউট</button>
 <p id="count"></p>
 <div id="users">লোড হচ্ছে...</div>
+</div>
+
 </section>
 </main>
 
@@ -50,50 +85,127 @@ const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const usersBox = document.getElementById("users");
 
-async function login(){
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    ...options
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "অনুরোধ সফল হয়নি।");
+  }
+
+  return data;
+}
+
+// Admin Login
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const button = document.getElementById("loginButton");
+  button.disabled = true;
   message.textContent = "যাচাই হচ্ছে...";
-  try{
-    const response = await fetch("/api/admin/login",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      credentials:"same-origin",
-      body:JSON.stringify({
-        password:document.getElementById("password").value
+
+  try {
+    await api("/api/admin/login", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        password: document.getElementById("password").value
       })
     });
-    const data = await response.json();
-
-    if(!response.ok) throw new Error(data.message || "লগইন ব্যর্থ");
 
     loginBox.classList.add("hidden");
     dashboard.classList.remove("hidden");
-    loadUsers();
-  }catch(error){
+
+    await refreshDashboard();
+
+  } catch(error) {
     message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// Refresh Dashboard
+async function refreshDashboard() {
+  await Promise.all([
+    loadStats(),
+    loadUsers()
+  ]);
+}
+
+// Dashboard Statistics
+async function loadStats() {
+  const salesBox = document.getElementById("sales");
+  const errorBox = document.getElementById("statsError");
+
+  errorBox.textContent = "";
+  salesBox.textContent = "লোড হচ্ছে...";
+
+  try {
+    const data = await api("/api/admin/stats");
+    const members = data.members || {};
+
+    document.getElementById("total").textContent =
+      members.total_members ?? 0;
+
+    document.getElementById("active").textContent =
+      members.active_members ?? 0;
+
+    document.getElementById("pending").textContent =
+      members.pending_members ?? 0;
+
+    document.getElementById("suspended").textContent =
+      members.suspended_members ?? 0;
+
+    salesBox.replaceChildren();
+
+    if (!data.paidSales || data.paidSales.length === 0) {
+      salesBox.textContent = "এখনো কোনো Paid Sales নেই।";
+      return;
+    }
+
+    data.paidSales.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "sales-row";
+
+      const amount = Number(item.paid_sales).toLocaleString(
+        "en-US",
+        {minimumFractionDigits: 2, maximumFractionDigits: 2}
+      );
+
+      row.textContent = (item.currency || "Unknown") + " : " + amount;
+      salesBox.appendChild(row);
+    });
+
+  } catch(error) {
+    salesBox.textContent = "বিক্রির হিসাব লোড করা যায়নি।";
+    errorBox.textContent = error.message;
   }
 }
 
-async function loadUsers(){
+// Pending Members
+async function loadUsers() {
   usersBox.textContent = "লোড হচ্ছে...";
-  try{
-    const response = await fetch("/api/admin/pending-users",{
-      credentials:"same-origin"
-    });
-    const data = await response.json();
 
-    if(!response.ok) throw new Error(data.message || "তথ্য লোড হয়নি");
+  try {
+    const data = await api("/api/admin/pending-users");
+    const users = data.users || [];
 
     document.getElementById("count").textContent =
-      "অপেক্ষমাণ সদস্য: " + data.users.length;
+      "অপেক্ষমাণ সদস্য: " + users.length;
 
     usersBox.replaceChildren();
 
-    if(data.users.length === 0){
+    if (users.length === 0) {
       usersBox.textContent = "কোনো অপেক্ষমাণ সদস্য নেই।";
       return;
     }
 
-    data.users.forEach(user=>{
+    users.forEach(user => {
       const card = document.createElement("div");
       card.className = "user";
 
@@ -109,57 +221,67 @@ async function loadUsers(){
       referral.textContent =
         "Referral Code: " + (user.referral_code || "নেই");
 
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
       const approve = document.createElement("button");
       approve.textContent = "অনুমোদন";
-      approve.onclick = ()=>changeStatus(user.id,"active");
+      approve.onclick = () => changeStatus(user.id, "active");
 
-      const reject = document.createElement("button");
-      reject.className = "reject";
-      reject.textContent = "স্থগিত";
-      reject.onclick = ()=>changeStatus(user.id,"suspended");
+      const suspend = document.createElement("button");
+      suspend.className = "reject";
+      suspend.textContent = "স্থগিত";
+      suspend.onclick = () => changeStatus(user.id, "suspended");
 
-      card.append(title,details,referral,document.createElement("br"),approve,reject);
+      actions.append(approve, suspend);
+      card.append(title, details, referral, actions);
       usersBox.appendChild(card);
     });
-  }catch(error){
+
+  } catch(error) {
     usersBox.textContent = error.message;
   }
 }
 
-async function changeStatus(id,status){
+// Approve or Suspend
+async function changeStatus(id, status) {
   const question = status === "active"
     ? "এই সদস্যকে অনুমোদন করবেন?"
     : "এই সদস্যকে স্থগিত করবেন?";
 
-  if(!confirm(question)) return;
+  if (!confirm(question)) return;
 
-  try{
-    const response = await fetch("/api/admin/users/"+encodeURIComponent(id)+"/status",{
-      method:"PATCH",
-      headers:{"Content-Type":"application/json"},
-      credentials:"same-origin",
-      body:JSON.stringify({status})
+  try {
+    await api("/api/admin/users/" + encodeURIComponent(id) + "/status", {
+      method: "PATCH",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({status})
     });
 
-    const data = await response.json();
-    if(!response.ok) throw new Error(data.message || "কাজটি সম্পন্ন হয়নি");
+    alert("সফলভাবে পরিবর্তন করা হয়েছে।");
+    await refreshDashboard();
 
-    alert("সফল হয়েছে");
-    loadUsers();
-  }catch(error){
+  } catch(error) {
     alert(error.message);
   }
 }
 
-async function logout(){
-  await fetch("/api/admin/logout",{
-    method:"POST",
-    credentials:"same-origin"
-  });
+// Logout
+async function logout() {
+  try {
+    await api("/api/admin/logout", {
+      method: "POST"
+    });
+  } catch(error) {
+    alert(error.message);
+  }
+
   dashboard.classList.add("hidden");
   loginBox.classList.remove("hidden");
   document.getElementById("password").value = "";
+  message.textContent = "";
 }
 </script>
+
 </body>
 </html>
