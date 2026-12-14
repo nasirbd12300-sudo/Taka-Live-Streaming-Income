@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taka Live - Admin Panel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f3f8;font-family:Arial,sans-serif;color:#222}
+header{background:#5426a8;color:white;padding:18px;text-align:center}
+main{max-width:850px;margin:20px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 10px #0001}
+input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;margin:10px 0}
+button{padding:11px 16px;border:0;border-radius:7px;color:white;background:#5426a8;margin:4px;cursor:pointer}
+.reject{background:#d33}
+.logout{background:#555}
+.user{border:1px solid #ddd;padding:14px;border-radius:9px;margin:12px 0}
+small{color:#666}
+.hidden{display:none}
+#message{margin:10px 0;color:#b22}
+</style>
+</head>
+<body>
+<header>
+<h2>Taka Live Streaming Income</h2>
+<p>Super Admin Panel</p>
+</header>
+
+<main>
+<section class="card" id="loginBox">
+<h3>অ্যাডমিন লগইন</h3>
+<input type="password" id="password" placeholder="Admin Password">
+<button onclick="login()">লগইন</button>
+<p id="message"></p>
+</section>
+
+<section class="card hidden" id="dashboard">
+<h3>অপেক্ষমাণ সদস্য</h3>
+<button onclick="loadUsers()">রিফ্রেশ</button>
+<button class="logout" onclick="logout()">লগআউট</button>
+<p id="count"></p>
+<div id="users">লোড হচ্ছে...</div>
+</section>
+</main>
+
+<script>
+const loginBox = document.getElementById("loginBox");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+const usersBox = document.getElementById("users");
+
+async function login(){
+  message.textContent = "যাচাই হচ্ছে...";
+  try{
+    const response = await fetch("/api/admin/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      credentials:"same-origin",
+      body:JSON.stringify({
+        password:document.getElementById("password").value
+      })
+    });
+    const data = await response.json();
+
+    if(!response.ok) throw new Error(data.message || "লগইন ব্যর্থ");
+
+    loginBox.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    loadUsers();
+  }catch(error){
+    message.textContent = error.message;
+  }
+}
+
+async function loadUsers(){
+  usersBox.textContent = "লোড হচ্ছে...";
+  try{
+    const response = await fetch("/api/admin/pending-users",{
+      credentials:"same-origin"
+    });
+    const data = await response.json();
+
+    if(!response.ok) throw new Error(data.message || "তথ্য লোড হয়নি");
+
+    document.getElementById("count").textContent =
+      "অপেক্ষমাণ সদস্য: " + data.users.length;
+
+    usersBox.replaceChildren();
+
+    if(data.users.length === 0){
+      usersBox.textContent = "কোনো অপেক্ষমাণ সদস্য নেই।";
+      return;
+    }
+
+    data.users.forEach(user=>{
+      const card = document.createElement("div");
+      card.className = "user";
+
+      const title = document.createElement("h3");
+      title.textContent = user.display_name || "নাম নেই";
+
+      const details = document.createElement("p");
+      details.textContent =
+        "Member ID: " + (user.member_id || "নেই") +
+        " | ফোন: " + (user.phone || "নেই");
+
+      const referral = document.createElement("small");
+      referral.textContent =
+        "Referral Code: " + (user.referral_code || "নেই");
+
+      const approve = document.createElement("button");
+      approve.textContent = "অনুমোদন";
+      approve.onclick = ()=>changeStatus(user.id,"active");
+
+      const reject = document.createElement("button");
+      reject.className = "reject";
+      reject.textContent = "স্থগিত";
+      reject.onclick = ()=>changeStatus(user.id,"suspended");
+
+      card.append(title,details,referral,document.createElement("br"),approve,reject);
+      usersBox.appendChild(card);
+    });
+  }catch(error){
+    usersBox.textContent = error.message;
+  }
+}
+
+async function changeStatus(id,status){
+  const question = status === "active"
+    ? "এই সদস্যকে অনুমোদন করবেন?"
+    : "এই সদস্যকে স্থগিত করবেন?";
+
+  if(!confirm(question)) return;
+
+  try{
+    const response = await fetch("/api/admin/users/"+encodeURIComponent(id)+"/status",{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      credentials:"same-origin",
+      body:JSON.stringify({status})
+    });
+
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.message || "কাজটি সম্পন্ন হয়নি");
+
+    alert("সফল হয়েছে");
+    loadUsers();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+async function logout(){
+  await fetch("/api/admin/logout",{
+    method:"POST",
+    credentials:"same-origin"
+  });
+  dashboard.classList.add("hidden");
+  loginBox.classList.remove("hidden");
+  document.getElementById("password").value = "";
+}
+</script>
+</body>
+</html>
