@@ -1,7 +1,9 @@
 const express = require("express");
 const crypto = require("crypto");
+const { promisify } = require("util");
 
 const router = express.Router();
+const scrypt = promisify(crypto.scrypt);
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET;
@@ -44,7 +46,7 @@ function verifyToken(token) {
       Buffer.from(parts[0], "base64url").toString()
     );
 
-    return payload.expires > Date.now();
+    return Number(payload.expires) > Date.now();
   } catch {
     return false;
   }
@@ -59,6 +61,32 @@ function requireAdmin(req, res, next) {
   }
 
   next();
+}
+
+async function hashPassword(password) {
+  const salt = crypto.randomBytes(16);
+  const hash = await scrypt(password, salt, 64);
+
+  return `${salt.toString("hex")}:${hash.toString("hex")}`;
+}
+
+function maskPhone(phone) {
+  const value = String(phone || "");
+
+  if (value.length <= 5) return "*****";
+
+  return value.slice(0, 3) +
+    "*".repeat(Math.max(2, value.length - 5)) +
+    value.slice(-2);
+}
+
+async function auditLog(client, action, memberId, reason) {
+  await client.query(
+    `INSERT INTO admin_audit_log
+     (admin_user_id, action, target_type, target_id, reason)
+     VALUES (NULL, $1, 'user', $2, $3)`,
+    [action, memberId, reason]
+  );
 }
 
 // LOGIN
@@ -134,9 +162,15 @@ router.get("/stats", requireAdmin, async (req, res) => {
       pool.query(`
         SELECT
           COUNT(*)::int AS total_members,
-          COUNT(*) FILTER (WHERE account_status='active')::int AS active_members,
-          COUNT(*) FILTER (WHERE account_status='pending')::int AS pending_members,
-          COUNT(*) FILTER (WHERE account_status='suspended')::int AS suspended_members
+          COUNT(*) FILTER (
+            WHERE account_status='active'
+          )::int AS active_members,
+          COUNT(*) FILTER (
+            WHERE account_status='pending'
+          )::int AS pending_members,
+          COUNT(*) FILTER (
+            WHERE account_status='suspended'
+          )::int AS suspended_members
         FROM users
       `),
 
@@ -158,6 +192,7 @@ router.get("/stats", requireAdmin, async (req, res) => {
 
   } catch (error) {
     console.error(error.message);
+
     res.status(500).json({
       success: false,
       message: "হিসাব লোড করা যায়নি।"
@@ -188,7 +223,8 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
     const result = await pool.query(`
       WITH RECURSIVE team AS (
         SELECT u.id,u.member_id,u.display_name,u.account_status,
-          u.created_at,1 AS generation,ARRAY[$1::uuid,u.id] AS path
+          u.created_at,1 AS generation,
+          ARRAY[$1::uuid,u.id] AS path
         FROM users u
         WHERE u.referred_by=$1
 
@@ -237,6 +273,7 @@ router.get("/team/:memberId", requireAdmin, async (req, res) => {
 
   } catch (error) {
     console.error(error.message);
+
     res.status(500).json({
       success: false,
       message: "টিম রিপোর্ট লোড করা যায়নি।"
@@ -256,6 +293,7 @@ router.post("/team/assign", requireAdmin, async (req, res) => {
   }
 
   const pool = req.app.locals.pool;
+
   if (!pool) {
     return res.status(500).json({
       success: false,
@@ -282,6 +320,7 @@ router.post("/team/assign", requireAdmin, async (req, res) => {
 
     if (!targetResult.rows.length || !parentResult.rows.length) {
       await client.query("ROLLBACK");
+
       return res.status(404).json({
         success: false,
         message: "সদস্য পাওয়া যায়নি।"
@@ -293,6 +332,7 @@ router.post("/team/assign", requireAdmin, async (req, res) => {
 
     if (target.referred_by) {
       await client.query("ROLLBACK");
+
       return res.status(409).json({
         success: false,
         message: "সদস্য আগে থেকেই অন্য টিমে যুক্ত।"
@@ -313,6 +353,7 @@ router.post("/team/assign", requireAdmin, async (req, res) => {
 
     if (cycle.rows[0].creates_cycle) {
       await client.query("ROLLBACK");
+
       return res.status(400).json({
         success: false,
         message: "এই সম্পর্ক তৈরি করা যাবে না।"
@@ -341,6 +382,7 @@ router.post("/team/assign", requireAdmin, async (req, res) => {
       success: false,
       message: "টিমে যুক্ত করা যায়নি।"
     });
+
   } finally {
     client.release();
   }
@@ -357,10 +399,14 @@ router.get("/pending-users", requireAdmin, async (req, res) => {
       LIMIT 200
     `);
 
-    res.json({ success: true, users: result.rows });
+    res.json({
+      success: true,
+      users: result.rows
+    });
 
   } catch (error) {
     console.error(error.message);
+
     res.status(500).json({
       success: false,
       message: "সদস্যদের তথ্য লোড হয়নি।"
@@ -368,7 +414,7 @@ router.get("/pending-users", requireAdmin, async (req, res) => {
   }
 });
 
-// APPROVE OR SUSPEND
+// APPROVE OR SUSPEND PENDING MEMBER
 router.patch("/users/:id/status", requireAdmin, async (req, res) => {
   const status = req.body?.status;
 
@@ -394,10 +440,14 @@ router.patch("/users/:id/status", requireAdmin, async (req, res) => {
       });
     }
 
-    res.json({ success: true, user: result.rows[0] });
+    res.json({
+      success: true,
+      user: result.rows[0]
+    });
 
   } catch (error) {
     console.error(error.message);
+
     res.status(500).json({
       success: false,
       message: "পরিবর্তন করা যায়নি।"
@@ -405,4 +455,252 @@ router.patch("/users/:id/status", requireAdmin, async (req, res) => {
   }
 });
 
+// SEARCH ALL MEMBERS
+router.get("/members", requireAdmin, async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+
+    if (q.length < 2 || q.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "কমপক্ষে ২ অক্ষরের অনুসন্ধান লিখুন।"
+      });
+    }
+
+    const result = await req.app.locals.pool.query(
+      `SELECT member_id,display_name,phone,account_status
+       FROM users
+       WHERE member_id ILIKE $1
+          OR display_name ILIKE $1
+          OR phone ILIKE $1
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [`%${q}%`]
+    );
+
+    res.json({
+      success: true,
+      members: result.rows.map(user => ({
+        memberId: user.member_id,
+        name: user.display_name,
+        phone: maskPhone(user.phone),
+        status: user.account_status
+      }))
+    });
+
+  } catch (error) {
+    console.error(error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "সদস্য খুঁজে পাওয়া যায়নি।"
+    });
+  }
+});
+
+// CHANGE MEMBER STATUS
+router.patch(
+  "/members/:memberId/status",
+  requireAdmin,
+  async (req, res) => {
+    const { status, reason } = req.body || {};
+
+    if (!["active", "pending", "suspended"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "সঠিক Status নির্বাচন করুন।"
+      });
+    }
+
+    if (
+      typeof reason !== "string" ||
+      reason.trim().length < 5 ||
+      reason.trim().length > 500
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "পরিবর্তনের কারণ লিখুন।"
+      });
+    }
+
+    const client = await req.app.locals.pool.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const updated = await client.query(
+        `UPDATE users
+         SET account_status=$1
+         WHERE member_id=$2
+         RETURNING member_id,display_name,account_status`,
+        [status, req.params.memberId]
+      );
+
+      if (!updated.rowCount) {
+        await client.query("ROLLBACK");
+
+        return res.status(404).json({
+          success: false,
+          message: "সদস্য পাওয়া যায়নি।"
+        });
+      }
+
+      await auditLog(
+        client,
+        "member_status_changed",
+        updated.rows[0].member_id,
+        reason.trim()
+      );
+
+      await client.query("COMMIT");
+
+      res.json({
+        success: true,
+        member: updated.rows[0],
+        message: "সদস্যের Status পরিবর্তন হয়েছে।"
+      });
+
+    } catch (error) {
+      await client.query("ROLLBACK");
+      console.error(error.message);
+
+      res.status(500).json({
+        success: false,
+        message: "Status পরিবর্তন করা যায়নি।"
+      });
+
+    } finally {
+      client.release();
+    }
+  }
+);
+
+// TRANSFER ACCOUNT TO A NEW OWNER
+router.post(
+  "/members/:memberId/transfer",
+  requireAdmin,
+  async (req, res) => {
+    const {
+      newName,
+      newPhone,
+      newPassword,
+      reason
+    } = req.body || {};
+
+    if (
+      typeof newName !== "string" ||
+      newName.trim().length < 2 ||
+      newName.trim().length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "নতুন মালিকের সঠিক নাম লিখুন।"
+      });
+    }
+
+    if (
+      typeof newPhone !== "string" ||
+      !/^\+?[0-9]{8,15}$/.test(newPhone.trim())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "সঠিক ফোন নম্বর লিখুন।"
+      });
+    }
+
+    if (
+      typeof newPassword !== "string" ||
+      newPassword.length < 10 ||
+      newPassword.length > 128
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।"
+      });
+    }
+
+    if (
+      typeof reason !== "string" ||
+      reason.trim().length < 5 ||
+      reason.trim().length > 500
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "হস্তান্তরের কারণ ও যাচাইয়ের নোট লিখুন।"
+      });
+    }
+
+    const client = await req.app.locals.pool.connect();
+
+    try {
+      const passwordHash = await hashPassword(newPassword);
+
+      await client.query("BEGIN");
+
+      const result = await client.query(
+        `UPDATE users
+         SET display_name=$1,
+             phone=$2,
+             password_hash=$3,
+             phone_verified_at=NULL,
+             account_status='pending'
+         WHERE member_id=$4
+         RETURNING member_id,display_name,account_status`,
+        [
+          newName.trim(),
+          newPhone.trim(),
+          passwordHash,
+          req.params.memberId
+        ]
+      );
+
+      if (!result.rowCount) {
+        await client.query("ROLLBACK");
+
+        return res.status(404).json({
+          success: false,
+          message: "সদস্য পাওয়া যায়নি।"
+        });
+      }
+
+      await auditLog(
+        client,
+        "account_transferred",
+        result.rows[0].member_id,
+        reason.trim()
+      );
+
+      await client.query("COMMIT");
+
+      res.json({
+        success: true,
+        member: result.rows[0],
+        message:
+          "অ্যাকাউন্ট হস্তান্তর হয়েছে। নতুন মালিকের ফোন যাচাই করে তারপর Active করুন।"
+      });
+
+    } catch (error) {
+      await client.query("ROLLBACK");
+
+      if (error.code === "23505") {
+        return res.status(409).json({
+          success: false,
+          message: "এই ফোন নম্বর অন্য সদস্য ব্যবহার করছেন।"
+        });
+      }
+
+      console.error(error.message);
+
+      res.status(500).json({
+        success: false,
+        message: "অ্যাকাউন্ট হস্তান্তর করা যায়নি।"
+      });
+
+    } finally {
+      client.release();
+    }
+  }
+);
+
 module.exports = router;
+    
