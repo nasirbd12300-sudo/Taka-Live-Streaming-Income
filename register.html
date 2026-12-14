@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -7,7 +8,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f4fa;font-family:Arial,sans-serif;color:#222}
-.container{max-width:430px;margin:35px auto;padding:25px;background:white;border-radius:18px;box-shadow:0 5px 25px #0001}
+.container{max-width:430px;margin:25px auto;padding:25px;background:white;border-radius:18px;box-shadow:0 5px 25px #0001}
 .logo{text-align:center;color:#6741d9;font-size:27px;font-weight:bold}
 h2{text-align:center;margin-bottom:8px}
 .sub{text-align:center;color:#777;font-size:14px;margin-bottom:25px}
@@ -18,6 +19,11 @@ button:disabled{opacity:.6}
 .lang{text-align:right}
 .lang button{width:auto;padding:7px 12px;margin:0;background:#eee;color:#333;font-size:13px}
 #message{margin-top:15px;text-align:center;font-size:14px;line-height:1.5}
+#successBox{display:none;margin-top:20px;padding:20px;background:#f0fff4;border:1px solid #a5dfb5;border-radius:12px;text-align:center}
+.memberId{font-size:30px;font-weight:bold;color:#198754;margin:12px 0;word-break:break-word}
+.refCode{font-size:18px;font-weight:bold;color:#6741d9;margin:10px}
+.status{color:#805b00;font-weight:bold}
+.copyButton{background:#198754;margin-top:10px}
 </style>
 </head>
 <body>
@@ -34,7 +40,7 @@ button:disabled{opacity:.6}
 <label id="phoneLabel">মোবাইল নম্বর</label>
 <input id="phone" type="tel" placeholder="01XXXXXXXXX" required>
 
-<label id="passwordLabel">পাসওয়ার্ড</label>
+<label id="passwordLabel">পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)</label>
 <input id="password" type="password" minlength="10" required>
 
 <label id="refLabel">রেফারেল কোড (ঐচ্ছিক)</label>
@@ -42,7 +48,18 @@ button:disabled{opacity:.6}
 
 <button id="submitButton" type="submit">অ্যাকাউন্ট তৈরি করুন</button>
 </form>
+
 <div id="message" role="status"></div>
+
+<div id="successBox">
+<h3 id="successTitle">অ্যাকাউন্ট তৈরি সফল!</h3>
+<p id="memberLabel">আপনার মেম্বার আইডি</p>
+<div class="memberId" id="memberId">TL100001</div>
+<button type="button" class="copyButton" onclick="copyMemberId()" id="copyButton">আইডি কপি করুন</button>
+<p id="refLabelResult">আপনার রেফারেল কোড</p>
+<div class="refCode" id="refCode"></div>
+<p class="status" id="approvalStatus">অ্যাডমিন অনুমোদনের অপেক্ষায়</p>
+</div>
 </div>
 
 <script>
@@ -57,7 +74,14 @@ function toggleLanguage(){
     phone:"Mobile Number",
     password:"Password (minimum 10 characters)",
     ref:"Referral Code (optional)",
-    submit:"Create Account"
+    submit:"Create Account",
+    creating:"Creating account...",
+    success:"Account created successfully!",
+    member:"Your Member ID",
+    copy:"Copy Member ID",
+    referral:"Your Referral Code",
+    approval:"Waiting for admin approval",
+    error:"Error: "
   } : {
     heading:"নতুন অ্যাকাউন্ট খুলুন",
     subtitle:"Taka Live Streaming Income-এ স্বাগতম",
@@ -65,7 +89,14 @@ function toggleLanguage(){
     phone:"মোবাইল নম্বর",
     password:"পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)",
     ref:"রেফারেল কোড (ঐচ্ছিক)",
-    submit:"অ্যাকাউন্ট তৈরি করুন"
+    submit:"অ্যাকাউন্ট তৈরি করুন",
+    creating:"অ্যাকাউন্ট তৈরি হচ্ছে...",
+    success:"অ্যাকাউন্ট তৈরি সফল!",
+    member:"আপনার মেম্বার আইডি",
+    copy:"আইডি কপি করুন",
+    referral:"আপনার রেফারেল কোড",
+    approval:"অ্যাডমিন অনুমোদনের অপেক্ষায়",
+    error:"সমস্যা: "
   };
 
   document.getElementById("heading").textContent=t.heading;
@@ -75,6 +106,22 @@ function toggleLanguage(){
   document.getElementById("passwordLabel").textContent=t.password;
   document.getElementById("refLabel").textContent=t.ref;
   document.getElementById("submitButton").textContent=t.submit;
+  document.getElementById("successTitle").textContent=t.success;
+  document.getElementById("memberLabel").textContent=t.member;
+  document.getElementById("copyButton").textContent=t.copy;
+  document.getElementById("refLabelResult").textContent=t.referral;
+  document.getElementById("approvalStatus").textContent=t.approval;
+  document.documentElement.lang=english?"en":"bn";
+}
+
+async function copyMemberId(){
+  const id=document.getElementById("memberId").textContent;
+  try{
+    await navigator.clipboard.writeText(id);
+    alert(english?"Member ID copied!":"মেম্বার আইডি কপি হয়েছে!");
+  }catch(error){
+    alert(english?"Please copy manually: ":"নিজে কপি করুন: "+id);
+  }
 }
 
 document.getElementById("registerForm").addEventListener("submit",async function(e){
@@ -82,8 +129,10 @@ document.getElementById("registerForm").addEventListener("submit",async function
 
   const button=document.getElementById("submitButton");
   const message=document.getElementById("message");
+  const successBox=document.getElementById("successBox");
 
   button.disabled=true;
+  successBox.style.display="none";
   message.textContent=english?"Creating account...":"অ্যাকাউন্ট তৈরি হচ্ছে...";
 
   try{
@@ -104,11 +153,25 @@ document.getElementById("registerForm").addEventListener("submit",async function
       throw new Error(data.message || "Registration failed");
     }
 
-    message.textContent=english
-      ?"Account created. Phone verification and approval are still required."
-      :"অ্যাকাউন্ট তৈরি হয়েছে। মোবাইল যাচাই ও অনুমোদন এখনো বাকি।";
+    if(!data.user || !data.user.member_id){
+      throw new Error(english
+        ?"Account created, but Member ID was not returned. Contact admin."
+        :"অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু মেম্বার আইডি পাওয়া যায়নি। অ্যাডমিনের সঙ্গে যোগাযোগ করুন।");
+    }
 
+    document.getElementById("memberId").textContent=data.user.member_id;
+    document.getElementById("refCode").textContent=data.user.referral_code || "";
+    document.getElementById("successTitle").textContent=english
+      ?"Account created successfully!"
+      :"অ্যাকাউন্ট তৈরি সফল!";
+    document.getElementById("approvalStatus").textContent=english
+      ?"Waiting for admin approval"
+      :"অ্যাডমিন অনুমোদনের অপেক্ষায়";
+
+    message.textContent="";
+    successBox.style.display="block";
     this.reset();
+
   }catch(error){
     message.textContent=(english?"Error: ":"সমস্যা: ")+error.message;
   }finally{
