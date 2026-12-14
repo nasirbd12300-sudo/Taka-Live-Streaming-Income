@@ -79,7 +79,7 @@ SET DEFAULT ('TL' || nextval('member_id_seq')::TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS users_member_id_unique
 ON users(member_id);
 
--- OTP table (not used while SMS verification is disabled)
+-- OTP table (SMS verification currently disabled)
 CREATE TABLE IF NOT EXISTS phone_otps (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   phone TEXT NOT NULL,
@@ -179,13 +179,17 @@ CREATE TABLE IF NOT EXISTS withdrawal_requests (
 -- Admin audit log
 CREATE TABLE IF NOT EXISTS admin_audit_log (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  admin_user_id UUID NOT NULL REFERENCES users(id),
+  admin_user_id UUID REFERENCES users(id),
   action TEXT NOT NULL,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
   reason TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Compatibility for existing databases
+ALTER TABLE admin_audit_log
+ALTER COLUMN admin_user_id DROP NOT NULL;
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_users_referrer
@@ -199,6 +203,9 @@ ON commission_ledger(beneficiary_user_id, created_at);
 
 CREATE INDEX IF NOT EXISTS idx_withdrawal_status
 ON withdrawal_requests(status);
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_target
+ON admin_audit_log(target_type, target_id, created_at DESC);
 
 -- Security:
 -- Never store plaintext passwords or OTP codes.
