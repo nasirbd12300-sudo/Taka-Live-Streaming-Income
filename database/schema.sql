@@ -1,8 +1,11 @@
-
 -- Taka Live Streaming Income
--- PostgreSQL Database Schema
+-- Complete PostgreSQL Database Schema
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- Automatic member ID sequence
+CREATE SEQUENCE IF NOT EXISTS member_id_seq
+START WITH 100001;
 
 -- Countries
 CREATE TABLE IF NOT EXISTS countries (
@@ -16,6 +19,9 @@ CREATE TABLE IF NOT EXISTS countries (
 -- Users and registration
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id TEXT UNIQUE DEFAULT (
+    'TL' || nextval('member_id_seq')::TEXT
+  ),
   email TEXT UNIQUE,
   phone TEXT UNIQUE,
   password_hash TEXT,
@@ -32,7 +38,48 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- OTP verification
+-- Compatibility for existing databases
+ALTER TABLE users
+ADD COLUMN IF NOT EXISTS member_id TEXT;
+
+-- Generate IDs for existing members
+UPDATE users
+SET member_id = 'TL' || nextval('member_id_seq')::TEXT
+WHERE member_id IS NULL;
+
+-- Continue sequence after existing IDs
+SELECT setval(
+  'member_id_seq',
+  GREATEST(
+    100000,
+    COALESCE(
+      (
+        SELECT MAX(SUBSTRING(member_id FROM 3)::BIGINT)
+        FROM users
+        WHERE member_id ~ '^TL[0-9]+$'
+      ),
+      100000
+    ),
+    (
+      SELECT CASE
+        WHEN is_called THEN last_value
+        ELSE 100000
+      END
+      FROM member_id_seq
+    )
+  ),
+  TRUE
+);
+
+-- Automatic ID for new members
+ALTER TABLE users
+ALTER COLUMN member_id
+SET DEFAULT ('TL' || nextval('member_id_seq')::TEXT);
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_member_id_unique
+ON users(member_id);
+
+-- OTP table (not used while SMS verification is disabled)
 CREATE TABLE IF NOT EXISTS phone_otps (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   phone TEXT NOT NULL,
@@ -153,7 +200,7 @@ ON commission_ledger(beneficiary_user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_withdrawal_status
 ON withdrawal_requests(status);
 
--- Important:
--- OTP must be generated and hashed by the backend.
+-- Security:
 -- Never store plaintext passwords or OTP codes.
--- Never pay commissions for recruitment or joining fees.
+-- Never pay commissions for recruitment, joining fees,
+-- membership purchases or deposits.
