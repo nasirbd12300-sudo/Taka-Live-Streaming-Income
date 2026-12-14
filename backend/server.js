@@ -1,9 +1,10 @@
 
 const express = require("express");
 const { Pool } = require("pg");
+const path = require("path");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "20kb" }));
 
 const pool = process.env.DATABASE_URL
   ? new Pool({
@@ -11,6 +12,16 @@ const pool = process.env.DATABASE_URL
       ssl: { rejectUnauthorized: false }
     })
   : null;
+
+app.locals.pool = pool;
+
+// Registration ও Login API
+app.use("/api/auth", require("./auth"));
+
+// Registration Form
+app.get("/register", (req, res) => {
+  res.sendFile(path.join(__dirname, "../register.html"));
+});
 
 app.get("/", (req, res) => {
   res.json({
