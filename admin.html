@@ -18,6 +18,7 @@ button:disabled{opacity:.6}
 .logout{background:#555}
 .hidden{display:none!important}
 .error{color:#c22}
+.success{color:#087b35}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .stat{background:#f4f0ff;padding:15px;border-radius:10px}
 .stat strong{display:block;font-size:25px;color:#5426a8;margin-top:8px}
@@ -40,8 +41,7 @@ button:disabled{opacity:.6}
 <section class="card" id="loginBox">
 <h3>অ্যাডমিন লগইন</h3>
 <form id="loginForm">
-<input type="password" id="password"
-placeholder="Admin Password" required>
+<input type="password" id="password" placeholder="Admin Password" required>
 <button type="submit" id="loginButton">লগইন</button>
 </form>
 <p id="message" class="error"></p>
@@ -63,19 +63,26 @@ placeholder="Admin Password" required>
 <div class="card">
 <h3>Paid Sales — মুদ্রাভিত্তিক</h3>
 <div id="sales">লোড হচ্ছে...</div>
-<p class="muted">
-এটি মোট Paid Sales, প্ল্যাটফর্মের নিট আয় নয়।
-Live gifts ও commission এখানে অন্তর্ভুক্ত নয়।
-</p>
+<p class="muted">এটি মোট Paid Sales, প্ল্যাটফর্মের নিট আয় নয়। Live gifts ও commission এখানে অন্তর্ভুক্ত নয়।</p>
 </div>
 
 <div class="card">
 <h3>১০ জেনারেশনের টিম রিপোর্ট</h3>
-<input id="teamMemberId"
-placeholder="Member ID লিখুন (যেমন TL100001)">
+<input id="teamMemberId" placeholder="Member ID (যেমন TL100001)">
 <button id="teamSearchButton">টিম খুঁজুন</button>
 <p id="teamError" class="error"></p>
 <div id="teamResult"></div>
+</div>
+
+<div class="card">
+<h3>পুরোনো সদস্যকে টিমে যুক্ত করুন</h3>
+<p class="muted">শুধু প্রকৃত ও সম্মত রেফারেল সম্পর্ক যুক্ত করবেন। আগে থেকেই অন্য টিমে থাকা সদস্যকে পুনরায় যুক্ত করা যাবে না।</p>
+
+<input id="assignMemberId" placeholder="যে সদস্যকে যুক্ত করবেন (যেমন TL100002)">
+<input id="assignParentId" placeholder="যার টিমে যুক্ত করবেন (যেমন TL100001)">
+
+<button id="assignButton">টিমে যুক্ত করুন</button>
+<p id="assignMessage"></p>
 </div>
 
 <div class="card">
@@ -109,7 +116,6 @@ async function api(url, options = {}) {
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
-
   $("loginButton").disabled = true;
   $("message").textContent = "যাচাই হচ্ছে...";
 
@@ -123,7 +129,6 @@ $("loginForm").addEventListener("submit", async e => {
     $("loginBox").classList.add("hidden");
     $("dashboard").classList.remove("hidden");
     $("message").textContent = "";
-
     await refreshDashboard();
 
   } catch(error) {
@@ -197,8 +202,7 @@ async function loadUsers() {
       title.textContent = user.display_name || "নাম নেই";
 
       const details = document.createElement("p");
-      details.textContent =
-        "Member ID: " + user.member_id +
+      details.textContent = "Member ID: " + user.member_id +
         " | ফোন: " + (user.phone || "নেই");
 
       const referral = document.createElement("p");
@@ -224,7 +228,6 @@ async function loadUsers() {
 
 async function searchTeam() {
   const memberId = $("teamMemberId").value.trim();
-
   $("teamError").textContent = "";
   $("teamResult").replaceChildren();
 
@@ -236,19 +239,14 @@ async function searchTeam() {
   $("teamResult").textContent = "রিপোর্ট খোঁজা হচ্ছে...";
 
   try {
-    const data = await api(
-      "/api/admin/team/" + encodeURIComponent(memberId)
-    );
-
+    const data = await api("/api/admin/team/" + encodeURIComponent(memberId));
     $("teamResult").replaceChildren();
 
     const heading = document.createElement("h3");
-    heading.textContent =
-      data.member.display_name + " — " + data.member.member_id;
+    heading.textContent = data.member.display_name + " — " + data.member.member_id;
 
     const total = document.createElement("h3");
-    total.textContent =
-      "মোট ১০ জেনারেশনের সদস্য: " + data.totalMembers;
+    total.textContent = "মোট ১০ জেনারেশনের সদস্য: " + data.totalMembers;
 
     $("teamResult").append(heading, total);
 
@@ -257,10 +255,7 @@ async function searchTeam() {
       details.className = "level-row";
 
       const summary = document.createElement("summary");
-      summary.textContent =
-        level.generation + "ম জেনারেশন — " +
-        level.memberCount + " জন";
-
+      summary.textContent = level.generation + "ম জেনারেশন — " + level.memberCount + " জন";
       details.appendChild(summary);
 
       if (!level.members || level.members.length === 0) {
@@ -272,8 +267,7 @@ async function searchTeam() {
         level.members.forEach(member => {
           const line = document.createElement("div");
           line.className = "member-line";
-          line.textContent =
-            (member.name || "নাম নেই") + " | " +
+          line.textContent = (member.name || "নাম নেই") + " | " +
             member.memberId + " | " + member.status;
           details.appendChild(line);
         });
@@ -285,6 +279,56 @@ async function searchTeam() {
   } catch(error) {
     $("teamResult").replaceChildren();
     $("teamError").textContent = error.message;
+  }
+}
+
+async function assignMember() {
+  const memberId = $("assignMemberId").value.trim();
+  const parentMemberId = $("assignParentId").value.trim();
+  const message = $("assignMessage");
+  const button = $("assignButton");
+
+  message.className = "error";
+
+  if (!memberId || !parentMemberId) {
+    message.textContent = "দুটি Member ID লিখুন।";
+    return;
+  }
+
+  if (memberId === parentMemberId) {
+    message.textContent = "একজন সদস্য নিজেই নিজের অভিভাবক হতে পারবেন না।";
+    return;
+  }
+
+  if (!confirm(memberId + " কে " + parentMemberId + " এর টিমে যুক্ত করবেন?")) {
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "কাজ চলছে...";
+
+  try {
+    const data = await api("/api/admin/team/assign", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({memberId, parentMemberId})
+    });
+
+    message.className = "success";
+    message.textContent = data.message || "সদস্য টিমে যুক্ত হয়েছে।";
+
+    $("teamMemberId").value = parentMemberId;
+    $("assignMemberId").value = "";
+    $("assignParentId").value = "";
+
+    await searchTeam();
+    await refreshDashboard();
+
+  } catch(error) {
+    message.className = "error";
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -319,6 +363,7 @@ async function logout() {
 }
 
 $("teamSearchButton").addEventListener("click", searchTeam);
+$("assignButton").addEventListener("click", assignMember);
 $("refreshButton").addEventListener("click", refreshDashboard);
 $("logoutButton").addEventListener("click", logout);
 </script>
