@@ -7,7 +7,6 @@ const router = express.Router();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET;
 
-const sessions = new Map();
 const attempts = new Map();
 
 function safeEqual(a, b) {
@@ -54,9 +53,7 @@ function verifyToken(token) {
 }
 
 function requireAdmin(req, res, next) {
-  const token = req.cookies?.tl_admin;
-
-  if (!verifyToken(token)) {
+  if (!verifyToken(req.cookies?.tl_admin)) {
     return res.status(401).json({
       success: false,
       message: "অনুমতি নেই। আবার লগইন করুন।"
@@ -66,6 +63,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// Admin Login
 router.post("/login", (req, res) => {
   if (!ADMIN_PASSWORD || !SESSION_SECRET) {
     return res.status(500).json({
@@ -76,6 +74,7 @@ router.post("/login", (req, res) => {
 
   const ip = req.ip || "unknown";
   const now = Date.now();
+
   const record = attempts.get(ip) || {
     count: 0,
     start: now
@@ -113,12 +112,10 @@ router.post("/login", (req, res) => {
     path: "/"
   });
 
-  res.json({
-    success: true,
-    message: "অ্যাডমিন লগইন সফল হয়েছে।"
-  });
+  res.json({ success: true });
 });
 
+// Admin Logout
 router.post("/logout", (req, res) => {
   res.clearCookie("tl_admin", {
     httpOnly: true,
@@ -130,7 +127,8 @@ router.post("/logout", (req, res) => {
   res.json({ success: true });
 });
 
-router.get("/pending-users", requireAdmin, async (req, res) => {
+// Dashboard Statistics
+router.get("/stats", requireAdmin, async (req, res) => {
   try {
     const pool = req.app.locals.pool;
 
@@ -141,9 +139,64 @@ router.get("/pending-users", requireAdmin, async (req, res) => {
       });
     }
 
+    const [users, sales] = await Promise.all([
+      pool.query(`
+        SELECT
+          COUNT(*)::int AS total_members,
+          COUNT(*) FILTER (
+            WHERE account_status = 'active'
+          )::int AS active_members,
+          COUNT(*) FILTER (
+            WHERE account_status = 'pending'
+          )::int AS pending_members,
+          COUNT(*) FILTER (
+            WHERE account_status = 'suspended'
+          )::int AS suspended_members
+        FROM users
+      `),
+
+      pool.query(`
+        SELECT
+          currency,
+          COALESCE(
+            SUM(gross_amount), 0
+          )::numeric(18,2) AS paid_sales
+        FROM sales
+        WHERE status = 'paid'
+        GROUP BY currency
+        ORDER BY currency
+      `)
+    ]);
+
+    res.json({
+      success: true,
+      members: users.rows[0],
+      paidSales: sales.rows
+    });
+
+  } catch (error) {
+    console.error("Admin stats error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "হিসাব লোড করা যায়নি।"
+    });
+  }
+});
+
+// Pending Members
+router.get("/pending-users", requireAdmin, async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+
     const result = await pool.query(`
-      SELECT id, member_id, display_name, phone,
-             referral_code, created_at
+      SELECT
+        id,
+        member_id,
+        display_name,
+        phone,
+        referral_code,
+        created_at
       FROM users
       WHERE account_status = 'pending'
       ORDER BY created_at ASC
@@ -154,12 +207,18 @@ router.get("/pending-users", requireAdmin, async (req, res) => {
       success: true,
       users: result.rows
     });
+
   } catch (error) {
     console.error("Admin users error:", error.message);
-    res.status(500).json({ success: false });
+
+    res.status(500).json({
+      success: false,
+      message: "সদস্যদের তথ্য লোড হয়নি।"
+    });
   }
 });
 
+// Approve or Suspend Member
 router.patch("/users/:id/status", requireAdmin, async (req, res) => {
   const status = req.body?.status;
 
@@ -176,7 +235,8 @@ router.patch("/users/:id/status", requireAdmin, async (req, res) => {
     const result = await pool.query(
       `UPDATE users
        SET account_status = $1
-       WHERE id = $2 AND account_status = 'pending'
+       WHERE id = $2
+       AND account_status = 'pending'
        RETURNING id, member_id, account_status`,
       [status, req.params.id]
     );
@@ -184,7 +244,7 @@ router.patch("/users/:id/status", requireAdmin, async (req, res) => {
     if (result.rowCount === 0) {
       return res.status(404).json({
         success: false,
-        message: "ব্যবহারকারী পাওয়া যায়নি অথবা ইতিমধ্যে অনুমোদিত।"
+        message: "সদস্য পাওয়া যায়নি।"
       });
     }
 
@@ -192,11 +252,15 @@ router.patch("/users/:id/status", requireAdmin, async (req, res) => {
       success: true,
       user: result.rows[0]
     });
+
   } catch (error) {
     console.error("Admin status error:", error.message);
-    res.status(500).json({ success: false });
+
+    res.status(500).json({
+      success: false,
+      message: "পরিবর্তন করা যায়নি।"
+    });
   }
 });
 
 module.exports = router;
-            
