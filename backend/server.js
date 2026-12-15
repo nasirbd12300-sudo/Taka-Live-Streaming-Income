@@ -1,4 +1,3 @@
-
 const express = require("express");
 const { Pool } = require("pg");
 const path = require("path");
@@ -44,6 +43,13 @@ app.locals.pool = pool;
 // Authentication API
 const authRouter = require("./auth");
 app.use("/api/auth", authRouter);
+
+// Live Streaming API
+app.use(
+  "/api/live",
+  authRouter.requireAuth,
+  require("./live")
+);
 
 // Admin API
 app.use("/api/admin", require("./admin"));
