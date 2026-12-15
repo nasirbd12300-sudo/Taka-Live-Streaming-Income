@@ -9,9 +9,10 @@
 body{margin:0;background:#f3f3f8;color:#222;font-family:Arial,sans-serif}
 header{background:linear-gradient(120deg,#5424b9,#914be8);color:white;padding:20px;text-align:center}
 header h2{margin:0}
-.top{display:flex;justify-content:space-between;align-items:center;background:white;padding:12px;position:sticky;top:0;z-index:5}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;background:white;padding:12px;position:sticky;top:0;z-index:5}
 button{border:0;border-radius:9px;background:#7138cf;color:white;padding:12px;cursor:pointer}
 .top button{padding:9px 12px}
+#logoutButton{background:#d93636}
 main{padding:12px;padding-bottom:85px}
 .page{display:none}
 .page.active{display:block}
@@ -23,6 +24,8 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8
 .bottom{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 2px;box-shadow:0 -2px 10px #ddd;z-index:10}
 .bottom button{background:white;color:#6333b9;padding:8px 5px;font-size:12px}
 .note{color:#777;font-size:13px}
+.member-info{line-height:1.9;overflow-wrap:anywhere}
+.member-info strong{color:#673ab7}
 </style>
 </head>
 <body>
@@ -34,7 +37,10 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8
 
 <div class="top">
 <strong id="welcome">স্বাগতম!</strong>
+<div>
 <button onclick="toggleLanguage()" id="language">English</button>
+<button onclick="logout()" id="logoutButton">লগআউট</button>
+</div>
 </div>
 
 <main>
@@ -44,6 +50,14 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8
 <h2 data-bn="Taka Live-এ স্বাগতম" data-en="Welcome to Taka Live">Taka Live-এ স্বাগতম</h2>
 <p data-bn="লাইভ স্ট্রিমিং, বন্ধু, পণ্য ও সেবার প্ল্যাটফর্ম।" data-en="Live streaming, friends, products and services platform.">লাইভ স্ট্রিমিং, বন্ধু, পণ্য ও সেবার প্ল্যাটফর্ম।</p>
 </div>
+
+<div class="card member-info">
+<h3 data-bn="👤 আমার অ্যাকাউন্ট" data-en="👤 My Account">👤 আমার অ্যাকাউন্ট</h3>
+<p><strong data-bn="নাম:" data-en="Name:">নাম:</strong> <span id="memberName">লোড হচ্ছে...</span></p>
+<p><strong data-bn="মেম্বার আইডি:" data-en="Member ID:">মেম্বার আইডি:</strong> <span id="memberId">লোড হচ্ছে...</span></p>
+<p><strong data-bn="মোবাইল:" data-en="Phone:">মোবাইল:</strong> <span id="memberPhone">লোড হচ্ছে...</span></p>
+</div>
+
 <h3 data-bn="আমাদের সেবা" data-en="Our Services">আমাদের সেবা</h3>
 <div class="menu">
 <button onclick="showPage('live')" data-bn="🔴 লাইভ স্ট্রিম" data-en="🔴 Live Streaming">🔴 লাইভ স্ট্রিম</button>
@@ -133,24 +147,19 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8
 </section>
 
 <section id="profile" class="page">
-<div class="card">
-<h3 data-bn="👤 সদস্য প্রোফাইল" data-en="👤 Member Profile">👤 সদস্য প্রোফাইল</h3>
-<input placeholder="আপনার নাম / Your name">
-<input placeholder="মোবাইল নম্বর / Phone number">
-<input type="email" placeholder="ইমেইল / Email">
-<input type="password" placeholder="পাসওয়ার্ড / Password">
-<button onclick="demo()" data-bn="রেজিস্ট্রেশন" data-en="Register">রেজিস্ট্রেশন</button>
-<p class="note" data-bn="আসল অ্যাকাউন্ট তৈরি এখনো চালু হয়নি।" data-en="Real account creation is not active yet.">আসল অ্যাকাউন্ট তৈরি এখনো চালু হয়নি।</p>
+<div class="card member-info">
+<h3 data-bn="👤 আমার প্রোফাইল" data-en="👤 My Profile">👤 আমার প্রোফাইল</h3>
+<p><strong data-bn="নাম:" data-en="Name:">নাম:</strong> <span id="profileName">লোড হচ্ছে...</span></p>
+<p><strong data-bn="মেম্বার আইডি:" data-en="Member ID:">মেম্বার আইডি:</strong> <span id="profileId">লোড হচ্ছে...</span></p>
+<p><strong data-bn="মোবাইল:" data-en="Phone:">মোবাইল:</strong> <span id="profilePhone">লোড হচ্ছে...</span></p>
 </div>
 </section>
 
 <section id="admin" class="page">
 <div class="card">
 <h3 data-bn="🛡️ অ্যাডমিন প্যানেল" data-en="🛡️ Admin Panel">🛡️ অ্যাডমিন প্যানেল</h3>
-<input placeholder="Admin email">
-<input type="password" placeholder="Admin password">
-<button onclick="demo()" data-bn="অ্যাডমিন লগইন" data-en="Admin Login">অ্যাডমিন লগইন</button>
-<p class="note" data-bn="এটি শুধু ডিজাইন। নিরাপদ অ্যাডমিন লগইন পরে ব্যাকএন্ডে তৈরি হবে।" data-en="Design only. Secure admin authentication requires a backend.">এটি শুধু ডিজাইন। নিরাপদ অ্যাডমিন লগইন পরে ব্যাকএন্ডে তৈরি হবে।</p>
+<p data-bn="অ্যাডমিন প্যানেলে যেতে আলাদা অ্যাডমিন লগইন ব্যবহার করুন।" data-en="Use the separate admin login to access the admin panel.">অ্যাডমিন প্যানেলে যেতে আলাদা অ্যাডমিন লগইন ব্যবহার করুন।</p>
+<a href="/admin">Admin Panel</a>
 </div>
 </section>
 
@@ -158,6 +167,7 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8
 <div class="card">
 <h3 data-bn="⚙️ সেটিংস" data-en="⚙️ Settings">⚙️ সেটিংস</h3>
 <button onclick="toggleLanguage()" data-bn="ভাষা পরিবর্তন" data-en="Change Language">ভাষা পরিবর্তন</button>
+<button onclick="logout()" style="background:#d93636" data-bn="লগআউট" data-en="Logout">লগআউট</button>
 </div>
 </section>
 
@@ -172,31 +182,117 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8
 </div>
 
 <script>
-let lang="bn";
+let lang = "bn";
+let currentUser = null;
+
 function showPage(id){
-document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-document.getElementById(id).classList.add("active");
-window.scrollTo(0,0);
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  const page = document.getElementById(id);
+  if (page) page.classList.add("active");
+  window.scrollTo(0,0);
 }
+
+function updateLanguage(){
+  document.documentElement.lang = lang;
+
+  document.querySelectorAll("[data-bn]").forEach(el => {
+    el.textContent = el.getAttribute("data-" + lang);
+  });
+
+  document.getElementById("language").textContent =
+    lang === "bn" ? "English" : "বাংলা";
+
+  document.getElementById("logoutButton").textContent =
+    lang === "bn" ? "লগআউট" : "Logout";
+
+  document.getElementById("welcome").textContent =
+    currentUser
+      ? (lang === "bn" ? "স্বাগতম, " : "Welcome, ") + currentUser.display_name
+      : (lang === "bn" ? "স্বাগতম!" : "Welcome!");
+}
+
 function toggleLanguage(){
-lang=lang==="bn"?"en":"bn";
-document.documentElement.lang=lang;
-document.querySelectorAll("[data-bn]").forEach(el=>{
-el.textContent=el.getAttribute("data-"+lang);
-});
-document.getElementById("language").textContent=lang==="bn"?"English":"বাংলা";
-document.getElementById("welcome").textContent=lang==="bn"?"স্বাগতম!":"Welcome!";
+  lang = lang === "bn" ? "en" : "bn";
+  updateLanguage();
 }
+
 function demo(){
-alert(lang==="bn"?"এটি ডেমো। এই সুবিধা চালু করতে ব্যাকএন্ড তৈরি করতে হবে।":"This is a demo. A backend is required to activate this feature.");
+  alert(lang === "bn"
+    ? "এটি ডেমো। এই সুবিধা চালু করতে ব্যাকএন্ড তৈরি করতে হবে।"
+    : "This is a demo. A backend is required to activate this feature.");
 }
-let levels=document.getElementById("levels");
-for(let i=1;i<=10;i++){
-let p=document.createElement("p");
-p.textContent=(lang==="bn"?"লেভেল ":"Level ")+i;
-levels.appendChild(p);
+
+async function loadMyAccount(){
+  try {
+    const response = await fetch("/api/auth/me", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      window.location.replace("/login");
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success || !data.user) {
+      throw new Error("Account information could not be loaded");
+    }
+
+    currentUser = data.user;
+
+    document.getElementById("memberName").textContent =
+      currentUser.display_name || "-";
+    document.getElementById("memberId").textContent =
+      currentUser.member_id || "-";
+    document.getElementById("memberPhone").textContent =
+      currentUser.phone || "-";
+
+    document.getElementById("profileName").textContent =
+      currentUser.display_name || "-";
+    document.getElementById("profileId").textContent =
+      currentUser.member_id || "-";
+    document.getElementById("profilePhone").textContent =
+      currentUser.phone || "-";
+
+    updateLanguage();
+
+  } catch (error) {
+    console.error("Account loading error:", error);
+    alert(lang === "bn"
+      ? "সদস্যের তথ্য লোড করা যায়নি। আবার লগইন করুন।"
+      : "Could not load account information. Please log in again.");
+    window.location.replace("/login");
+  }
 }
+
+async function logout(){
+  try {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
+  } catch (error) {
+    console.error("Logout error:", error);
+  }
+
+  window.location.replace("/login");
+}
+
+// ১০টি MLM লেভেল: প্রদর্শনের জন্য
+const levels = document.getElementById("levels");
+for(let i = 1; i <= 10; i++){
+  const p = document.createElement("p");
+  p.textContent = "লেভেল " + i;
+  p.setAttribute("data-level", i);
+  levels.appendChild(p);
+}
+
+loadMyAccount();
 </script>
+
 </body>
   </html>
   
