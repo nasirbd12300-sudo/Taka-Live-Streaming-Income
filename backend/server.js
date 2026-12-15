@@ -1,3 +1,4 @@
+
 const express = require("express");
 const { Pool } = require("pg");
 const path = require("path");
@@ -6,7 +7,7 @@ const app = express();
 
 app.use(express.json({ limit: "20kb" }));
 
-// Cookie Parser (অতিরিক্ত প্যাকেজ লাগবে না)
+// Cookie Parser
 app.use((req, res, next) => {
   req.cookies = {};
 
@@ -40,7 +41,7 @@ const pool = process.env.DATABASE_URL
 
 app.locals.pool = pool;
 
-// Registration ও Login API
+// Authentication API
 app.use("/api/auth", require("./auth"));
 
 // Admin API
@@ -49,6 +50,11 @@ app.use("/api/admin", require("./admin"));
 // Registration Page
 app.get("/register", (req, res) => {
   res.sendFile(path.join(__dirname, "../register.html"));
+});
+
+// Login Page
+app.get("/login", (req, res) => {
+  res.sendFile(path.join(__dirname, "../login.html"));
 });
 
 // Admin Panel Page
