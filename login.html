@@ -63,6 +63,7 @@ a{color:#6741d9}
 </style>
 </head>
 <body>
+
 <div class="container">
   <div class="logo">Taka Live</div>
   <h2>অ্যাকাউন্টে লগইন করুন</h2>
@@ -104,6 +105,7 @@ document.getElementById("loginForm")
   try {
     const response = await fetch("/api/auth/login", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json"
       },
@@ -119,16 +121,16 @@ document.getElementById("loginForm")
       throw new Error(data.message || "লগইন ব্যর্থ হয়েছে");
     }
 
-    message.textContent = "লগইন সফল হয়েছে! সদস্য আইডি: " +
-      data.user.member_id;
+    message.textContent = "লগইন সফল! হোম পেজ খুলছে...";
+
+    window.location.replace("/");
 
   } catch(error) {
     message.textContent = error.message;
-  } finally {
     button.disabled = false;
   }
 });
 </script>
+
 </body>
-  </html>
-  
+</html>
