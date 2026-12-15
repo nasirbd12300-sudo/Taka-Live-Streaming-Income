@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taka Live Streaming Income</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f3f3f8;color:#222;font-family:Arial,sans-serif}
@@ -11,6 +13,7 @@ header{background:linear-gradient(120deg,#5424b9,#914be8);color:white;padding:20
 header h2{margin:0}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;background:white;padding:12px;position:sticky;top:0;z-index:5}
 button{border:0;border-radius:9px;background:#7138cf;color:white;padding:12px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 .top button{padding:9px 12px}
 #logoutButton{background:#d93636}
 main{padding:12px;padding-bottom:85px}
@@ -20,14 +23,21 @@ main{padding:12px;padding-bottom:85px}
 .menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .menu button{min-height:75px;font-size:15px}
 h3{color:#673ab7}
-input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 2px;box-shadow:0 -2px 10px #ddd;z-index:10}
 .bottom button{background:white;color:#6333b9;padding:8px 5px;font-size:12px}
 .note{color:#777;font-size:13px}
 .member-info{line-height:1.9;overflow-wrap:anywhere}
 .member-info strong{color:#673ab7}
+.video-box{background:#111;border-radius:12px;min-height:220px;overflow:hidden;margin:12px 0;display:flex;align-items:center;justify-content:center;color:white}
+.video-box video{width:100%;max-height:65vh;object-fit:contain}
+.live-actions{display:flex;gap:8px;flex-wrap:wrap}
+.live-actions button{flex:1;min-width:110px}
+.stream-item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:9px 0}
+.status{font-size:13px;color:#16834a}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -52,144 +62,185 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8
 </div>
 
 <div class="card member-info">
-<h3 data-bn="👤 আমার অ্যাকাউন্ট" data-en="👤 My Account">👤 আমার অ্যাকাউন্ট</h3>
-<p><strong data-bn="নাম:" data-en="Name:">নাম:</strong> <span id="memberName">লোড হচ্ছে...</span></p>
-<p><strong data-bn="মেম্বার আইডি:" data-en="Member ID:">মেম্বার আইডি:</strong> <span id="memberId">লোড হচ্ছে...</span></p>
-<p><strong data-bn="মোবাইল:" data-en="Phone:">মোবাইল:</strong> <span id="memberPhone">লোড হচ্ছে...</span></p>
+<h3>👤 <span data-bn="আমার অ্যাকাউন্ট" data-en="My Account">আমার অ্যাকাউন্ট</span></h3>
+<p><strong>নাম:</strong> <span id="memberName">লোড হচ্ছে...</span></p>
+<p><strong>মেম্বার আইডি:</strong> <span id="memberId">লোড হচ্ছে...</span></p>
+<p><strong>মোবাইল:</strong> <span id="memberPhone">লোড হচ্ছে...</span></p>
 </div>
 
 <h3 data-bn="আমাদের সেবা" data-en="Our Services">আমাদের সেবা</h3>
 <div class="menu">
-<button onclick="showPage('live')" data-bn="🔴 লাইভ স্ট্রিম" data-en="🔴 Live Streaming">🔴 লাইভ স্ট্রিম</button>
-<button onclick="showPage('friends')" data-bn="👥 বন্ধু" data-en="👥 Friends">👥 বন্ধু</button>
-<button onclick="showPage('chat')" data-bn="💬 চ্যাট" data-en="💬 Chat">💬 চ্যাট</button>
-<button onclick="showPage('gifts')" data-bn="🎁 গিফট" data-en="🎁 Gifts">🎁 গিফট</button>
-<button onclick="showPage('wallet')" data-bn="💳 ওয়ালেট" data-en="💳 Wallet">💳 ওয়ালেট</button>
-<button onclick="showPage('mlm')" data-bn="🌐 ১০ লেভেল MLM" data-en="🌐 10 Level MLM">🌐 ১০ লেভেল MLM</button>
-<button onclick="showPage('shop')" data-bn="🛍️ পণ্য ও সেবা" data-en="🛍️ Products & Services">🛍️ পণ্য ও সেবা</button>
-<button onclick="showPage('withdraw')" data-bn="🏦 টাকা উত্তোলন" data-en="🏦 Withdraw">🏦 টাকা উত্তোলন</button>
-<button onclick="showPage('profile')" data-bn="👤 প্রোফাইল" data-en="👤 Profile">👤 প্রোফাইল</button>
-<button onclick="showPage('admin')" data-bn="🛡️ অ্যাডমিন" data-en="🛡️ Admin">🛡️ অ্যাডমিন</button>
+<button onclick="showPage('live')">🔴 লাইভ স্ট্রিম</button>
+<button onclick="showPage('friends')">👥 বন্ধু</button>
+<button onclick="showPage('chat')">💬 চ্যাট</button>
+<button onclick="showPage('gifts')">🎁 গিফট</button>
+<button onclick="showPage('wallet')">💳 ওয়ালেট</button>
+<button onclick="showPage('mlm')">🌐 ১০ লেভেল MLM</button>
+<button onclick="showPage('shop')">🛍️ পণ্য ও সেবা</button>
+<button onclick="showPage('withdraw')">🏦 টাকা উত্তোলন</button>
+<button onclick="showPage('profile')">👤 প্রোফাইল</button>
+<button onclick="showPage('admin')">🛡️ অ্যাডমিন</button>
 </div>
 </section>
 
 <section id="live" class="page">
 <div class="card">
-<h3 data-bn="🔴 লাইভ স্ট্রিমিং" data-en="🔴 Live Streaming">🔴 লাইভ স্ট্রিমিং</h3>
-<p data-bn="লাইভ সম্প্রচার ও দর্শক দেখার সুবিধা এখানে যুক্ত হবে।" data-en="Live broadcasting and viewer features will be added here.">লাইভ সম্প্রচার ও দর্শক দেখার সুবিধা এখানে যুক্ত হবে।</p>
-<button onclick="demo()" data-bn="লাইভ শুরু করুন" data-en="Start Live">লাইভ শুরু করুন</button>
+<h3>🔴 লাইভ স্ট্রিমিং</h3>
+
+<label for="liveTitle">লাইভের শিরোনাম</label>
+<input id="liveTitle" maxlength="100" placeholder="লাইভের নাম লিখুন">
+
+<div class="live-actions">
+<button id="startLiveButton" onclick="startLive()">🔴 লাইভ শুরু</button>
+<button id="endLiveButton" onclick="endLive()" disabled>⏹ লাইভ বন্ধ</button>
+</div>
+
+<p id="liveStatus" class="note">লাইভ শুরু করতে শিরোনাম লিখুন।</p>
+
+<div id="localVideo" class="video-box">
+ক্যামেরা চালু হলে আপনার ভিডিও এখানে দেখা যাবে।
+</div>
+
+<div class="live-actions">
+<button id="micButton" onclick="toggleMic()" disabled>🎤 মাইক্রোফোন বন্ধ</button>
+<button id="cameraButton" onclick="toggleCamera()" disabled>📷 ক্যামেরা বন্ধ</button>
+</div>
+</div>
+
+<div class="card">
+<h3>📺 চালু থাকা লাইভ</h3>
+<button onclick="loadLiveStreams()">লাইভ তালিকা রিফ্রেশ</button>
+<div id="liveStreams">লাইভ তালিকা লোড হচ্ছে...</div>
+</div>
+
+<div class="card" id="viewerCard" style="display:none">
+<h3>লাইভ দেখছেন</h3>
+<div id="remoteVideo" class="video-box">ভিডিও লোড হচ্ছে...</div>
+<button onclick="leaveLive()">লাইভ থেকে বের হন</button>
 </div>
 </section>
 
 <section id="friends" class="page">
 <div class="card">
-<h3 data-bn="👥 বন্ধু" data-en="👥 Friends">👥 বন্ধু</h3>
+<h3>👥 বন্ধু</h3>
 <input placeholder="সদস্যের নাম বা আইডি">
-<button onclick="demo()" data-bn="সদস্য খুঁজুন" data-en="Find Member">সদস্য খুঁজুন</button>
+<button onclick="demo()">সদস্য খুঁজুন</button>
 </div>
 </section>
 
 <section id="chat" class="page">
 <div class="card">
-<h3 data-bn="💬 চ্যাট" data-en="💬 Chat">💬 চ্যাট</h3>
-<p data-bn="মেসেজিং সুবিধা পরে যুক্ত হবে।" data-en="Messaging will be added later.">মেসেজিং সুবিধা পরে যুক্ত হবে।</p>
+<h3>💬 চ্যাট</h3>
+<p>মেসেজিং সুবিধা পরে যুক্ত হবে।</p>
 <input placeholder="Message">
-<button onclick="demo()" data-bn="পাঠান" data-en="Send">পাঠান</button>
+<button onclick="demo()">পাঠান</button>
 </div>
 </section>
 
 <section id="gifts" class="page">
 <div class="card">
-<h3 data-bn="🎁 ভার্চুয়াল গিফট" data-en="🎁 Virtual Gifts">🎁 ভার্চুয়াল গিফট</h3>
+<h3>🎁 ভার্চুয়াল গিফট</h3>
 <p>🌹 Rose | 💎 Diamond | ⭐ Star</p>
-<button onclick="demo()" data-bn="গিফট পাঠান" data-en="Send Gift">গিফট পাঠান</button>
+<button onclick="demo()">গিফট পাঠান</button>
 </div>
 </section>
 
 <section id="wallet" class="page">
 <div class="card">
-<h3 data-bn="💳 আমার ওয়ালেট" data-en="💳 My Wallet">💳 আমার ওয়ালেট</h3>
+<h3>💳 আমার ওয়ালেট</h3>
 <h2>৳ 0.00</h2>
-<p data-bn="ডেমো ব্যালেন্স" data-en="Demo Balance">ডেমো ব্যালেন্স</p>
+<p>ডেমো ব্যালেন্স</p>
 <p>bKash | Nagad | Rocket</p>
-<button onclick="showPage('withdraw')" data-bn="উইথড্র" data-en="Withdraw">উইথড্র</button>
+<button onclick="showPage('withdraw')">উইথড্র</button>
 </div>
 </section>
 
 <section id="mlm" class="page">
 <div class="card">
-<h3 data-bn="🌐 ১০ লেভেল MLM" data-en="🌐 10 Level MLM">🌐 ১০ লেভেল MLM</h3>
-<p data-bn="যোগ্য ও যাচাইকৃত পণ্য বা সেবা বিক্রির উপর কমিশন হিসাবের ব্যবস্থা।" data-en="Commission calculation on eligible verified product or service sales.">যোগ্য ও যাচাইকৃত পণ্য বা সেবা বিক্রির উপর কমিশন হিসাবের ব্যবস্থা।</p>
+<h3>🌐 ১০ লেভেল MLM</h3>
+<p>যোগ্য ও যাচাইকৃত পণ্য বা সেবা বিক্রির উপর কমিশন হিসাবের ব্যবস্থা।</p>
 <div id="levels"></div>
-<p class="note" data-bn="শুধু বৈধ বিক্রয় থেকে কমিশন। সদস্য যোগদান বা জমার জন্য কমিশন নয়।" data-en="Commissions only from eligible sales, never recruitment or deposits.">শুধু বৈধ বিক্রয় থেকে কমিশন। সদস্য যোগদান বা জমার জন্য কমিশন নয়।</p>
+<p class="note">শুধু বৈধ বিক্রয় থেকে কমিশন। সদস্য যোগদান বা জমার জন্য কমিশন নয়।</p>
 </div>
 </section>
 
 <section id="shop" class="page">
 <div class="card">
-<h3 data-bn="🛍️ পণ্য ও সেবা" data-en="🛍️ Products & Services">🛍️ পণ্য ও সেবা</h3>
-<p data-bn="পণ্যের তালিকা পরে যুক্ত হবে।" data-en="Product listings will be added later.">পণ্যের তালিকা পরে যুক্ত হবে।</p>
-<button onclick="demo()" data-bn="পণ্য দেখুন" data-en="View Products">পণ্য দেখুন</button>
+<h3>🛍️ পণ্য ও সেবা</h3>
+<p>পণ্যের তালিকা পরে যুক্ত হবে।</p>
+<button onclick="demo()">পণ্য দেখুন</button>
 </div>
 </section>
 
 <section id="withdraw" class="page">
 <div class="card">
-<h3 data-bn="🏦 টাকা উত্তোলন" data-en="🏦 Withdraw Money">🏦 টাকা উত্তোলন</h3>
+<h3>🏦 টাকা উত্তোলন</h3>
 <input type="number" placeholder="টাকার পরিমাণ / Amount">
-<select id="method" style="width:100%;padding:12px;margin:8px 0">
-<option>bKash</option><option>Nagad</option><option>Rocket</option>
+<select id="method">
+<option>bKash</option>
+<option>Nagad</option>
+<option>Rocket</option>
 </select>
 <input placeholder="ওয়ালেট নম্বর / Wallet number">
-<button onclick="demo()" data-bn="উইথড্র অনুরোধ" data-en="Request Withdrawal">উইথড্র অনুরোধ</button>
-<p class="note" data-bn="এটি ডেমো ফর্ম। কোনো টাকা পাঠানো হবে না।" data-en="Demo form only. No money will be transferred.">এটি ডেমো ফর্ম। কোনো টাকা পাঠানো হবে না।</p>
+<button onclick="demo()">উইথড্র অনুরোধ</button>
+<p class="note">এটি ডেমো ফর্ম। কোনো টাকা পাঠানো হবে না।</p>
 </div>
 </section>
 
 <section id="profile" class="page">
 <div class="card member-info">
-<h3 data-bn="👤 আমার প্রোফাইল" data-en="👤 My Profile">👤 আমার প্রোফাইল</h3>
-<p><strong data-bn="নাম:" data-en="Name:">নাম:</strong> <span id="profileName">লোড হচ্ছে...</span></p>
-<p><strong data-bn="মেম্বার আইডি:" data-en="Member ID:">মেম্বার আইডি:</strong> <span id="profileId">লোড হচ্ছে...</span></p>
-<p><strong data-bn="মোবাইল:" data-en="Phone:">মোবাইল:</strong> <span id="profilePhone">লোড হচ্ছে...</span></p>
+<h3>👤 আমার প্রোফাইল</h3>
+<p>নাম: <span id="profileName">লোড হচ্ছে...</span></p>
+<p>মেম্বার আইডি: <span id="profileId">লোড হচ্ছে...</span></p>
+<p>মোবাইল: <span id="profilePhone">লোড হচ্ছে...</span></p>
 </div>
 </section>
 
 <section id="admin" class="page">
 <div class="card">
-<h3 data-bn="🛡️ অ্যাডমিন প্যানেল" data-en="🛡️ Admin Panel">🛡️ অ্যাডমিন প্যানেল</h3>
-<p data-bn="অ্যাডমিন প্যানেলে যেতে আলাদা অ্যাডমিন লগইন ব্যবহার করুন।" data-en="Use the separate admin login to access the admin panel.">অ্যাডমিন প্যানেলে যেতে আলাদা অ্যাডমিন লগইন ব্যবহার করুন।</p>
+<h3>🛡️ অ্যাডমিন প্যানেল</h3>
+<p>অ্যাডমিন প্যানেলে যেতে আলাদা অ্যাডমিন লগইন ব্যবহার করুন।</p>
 <a href="/admin">Admin Panel</a>
 </div>
 </section>
 
 <section id="settings" class="page">
 <div class="card">
-<h3 data-bn="⚙️ সেটিংস" data-en="⚙️ Settings">⚙️ সেটিংস</h3>
-<button onclick="toggleLanguage()" data-bn="ভাষা পরিবর্তন" data-en="Change Language">ভাষা পরিবর্তন</button>
-<button onclick="logout()" style="background:#d93636" data-bn="লগআউট" data-en="Logout">লগআউট</button>
+<h3>⚙️ সেটিংস</h3>
+<button onclick="toggleLanguage()">ভাষা পরিবর্তন</button>
+<button onclick="logout()" style="background:#d93636">লগআউট</button>
 </div>
 </section>
 
 </main>
 
 <div class="bottom">
-<button onclick="showPage('home')">🏠<br><span data-bn="হোম" data-en="Home">হোম</span></button>
-<button onclick="showPage('live')">🔴<br><span data-bn="লাইভ" data-en="Live">লাইভ</span></button>
-<button onclick="showPage('wallet')">💳<br><span data-bn="ওয়ালেট" data-en="Wallet">ওয়ালেট</span></button>
-<button onclick="showPage('profile')">👤<br><span data-bn="প্রোফাইল" data-en="Profile">প্রোফাইল</span></button>
-<button onclick="showPage('settings')">⚙️<br><span data-bn="সেটিংস" data-en="Settings">সেটিংস</span></button>
+<button onclick="showPage('home')">🏠<br>হোম</button>
+<button onclick="showPage('live')">🔴<br>লাইভ</button>
+<button onclick="showPage('wallet')">💳<br>ওয়ালেট</button>
+<button onclick="showPage('profile')">👤<br>প্রোফাইল</button>
+<button onclick="showPage('settings')">⚙️<br>সেটিংস</button>
 </div>
+
+<!-- LiveKit Browser SDK -->
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 
 <script>
 let lang = "bn";
 let currentUser = null;
+let liveRoom = null;
+let currentLiveId = null;
+let liveRole = null;
+let micEnabled = true;
+let cameraEnabled = true;
 
 function showPage(id){
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
   const page = document.getElementById(id);
-  if (page) page.classList.add("active");
+  if(page) page.classList.add("active");
   window.scrollTo(0,0);
+
+  if(id === "live") loadLiveStreams();
 }
 
 function updateLanguage(){
@@ -217,27 +268,44 @@ function toggleLanguage(){
 }
 
 function demo(){
-  alert(lang === "bn"
-    ? "এটি ডেমো। এই সুবিধা চালু করতে ব্যাকএন্ড তৈরি করতে হবে।"
-    : "This is a demo. A backend is required to activate this feature.");
+  alert("এই সুবিধাটি এখনো চালু হয়নি।");
+}
+
+async function api(url, options = {}){
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if(!response.ok){
+    throw new Error(data.message || "অনুরোধ সফল হয়নি");
+  }
+
+  return data;
 }
 
 async function loadMyAccount(){
-  try {
+  try{
     const response = await fetch("/api/auth/me", {
-      method: "GET",
       credentials: "same-origin",
       cache: "no-store"
     });
 
-    if (response.status === 401 || response.status === 403) {
+    if(response.status === 401 || response.status === 403){
       window.location.replace("/login");
       return;
     }
 
     const data = await response.json();
 
-    if (!response.ok || !data.success || !data.user) {
+    if(!response.ok || !data.success || !data.user){
       throw new Error("Account information could not be loaded");
     }
 
@@ -259,34 +327,311 @@ async function loadMyAccount(){
 
     updateLanguage();
 
-  } catch (error) {
+  }catch(error){
     console.error("Account loading error:", error);
-    alert(lang === "bn"
-      ? "সদস্যের তথ্য লোড করা যায়নি। আবার লগইন করুন।"
-      : "Could not load account information. Please log in again.");
+    alert("সদস্যের তথ্য লোড করা যায়নি। আবার লগইন করুন।");
     window.location.replace("/login");
   }
 }
 
 async function logout(){
-  try {
+  try{
     await fetch("/api/auth/logout", {
       method: "POST",
       credentials: "same-origin"
     });
-  } catch (error) {
+  }catch(error){
     console.error("Logout error:", error);
   }
 
   window.location.replace("/login");
 }
 
-// ১০টি MLM লেভেল: প্রদর্শনের জন্য
+function setLiveStatus(message){
+  document.getElementById("liveStatus").textContent = message;
+}
+
+function attachTrack(track, containerId){
+  const container = document.getElementById(containerId);
+  const element = track.attach();
+  container.appendChild(element);
+}
+
+function handleSubscribed(track){
+  attachTrack(track, "remoteVideo");
+}
+
+async function startLive(){
+  if(liveRoom){
+    setLiveStatus("আপনি ইতিমধ্যে একটি লাইভে আছেন।");
+    return;
+  }
+
+  const title = document.getElementById("liveTitle").value.trim();
+
+  if(!title){
+    alert("লাইভের শিরোনাম লিখুন।");
+    return;
+  }
+
+  if(!window.LivekitClient){
+    alert("LiveKit SDK লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।");
+    return;
+  }
+
+  const button = document.getElementById("startLiveButton");
+  button.disabled = true;
+  setLiveStatus("লাইভ প্রস্তুত হচ্ছে...");
+
+  try{
+    const data = await api("/api/live/start", {
+      method: "POST",
+      body: JSON.stringify({title})
+    });
+
+    liveRoom = new LivekitClient.Room({
+      adaptiveStream: true,
+      dynacast: true
+    });
+
+    liveRole = "host";
+    currentLiveId = data.live.id;
+
+    liveRoom.on(
+      LivekitClient.RoomEvent.TrackSubscribed,
+      track => handleSubscribed(track)
+    );
+
+    await liveRoom.connect(data.serverUrl, data.token);
+    await liveRoom.localParticipant.enableCameraAndMicrophone();
+
+    const localContainer = document.getElementById("localVideo");
+    localContainer.innerHTML = "";
+
+    liveRoom.localParticipant.trackPublications.forEach(publication => {
+      if(publication.track){
+        const element = publication.track.attach();
+        localContainer.appendChild(element);
+      }
+    });
+
+    document.getElementById("endLiveButton").disabled = false;
+    document.getElementById("micButton").disabled = false;
+    document.getElementById("cameraButton").disabled = false;
+
+    setLiveStatus("🔴 আপনার লাইভ চালু হয়েছে।");
+    loadLiveStreams();
+
+  }catch(error){
+    console.error("Start live error:", error);
+
+    if(liveRoom){
+      liveRoom.disconnect();
+      liveRoom = null;
+    }
+
+    currentLiveId = null;
+    liveRole = null;
+
+    setLiveStatus("লাইভ শুরু হয়নি: " + error.message);
+    alert("লাইভ শুরু করা যায়নি: " + error.message);
+
+  }finally{
+    button.disabled = false;
+  }
+}
+
+async function endLive(){
+  if(!liveRoom || !currentLiveId || liveRole !== "host") return;
+
+  const id = currentLiveId;
+  document.getElementById("endLiveButton").disabled = true;
+
+  try{
+    await api("/api/live/" + encodeURIComponent(id) + "/end", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+
+    setLiveStatus("আপনার লাইভ বন্ধ হয়েছে।");
+
+  }catch(error){
+    alert("লাইভ বন্ধের অনুরোধ ব্যর্থ: " + error.message);
+    document.getElementById("endLiveButton").disabled = false;
+    return;
+  }
+
+  await leaveLive();
+  loadLiveStreams();
+}
+
+async function loadLiveStreams(){
+  const container = document.getElementById("liveStreams");
+  container.textContent = "লাইভ তালিকা লোড হচ্ছে...";
+
+  try{
+    const data = await api("/api/live/streams", {
+      method: "GET",
+      headers: {}
+    });
+
+    container.innerHTML = "";
+
+    if(!data.streams || data.streams.length === 0){
+      container.textContent = "এখন কোনো লাইভ চলছে না।";
+      return;
+    }
+
+    data.streams.forEach(stream => {
+      const item = document.createElement("div");
+      item.className = "stream-item";
+
+      const title = document.createElement("strong");
+      title.textContent = stream.title || "লাইভ";
+
+      const host = document.createElement("p");
+      host.textContent =
+        "হোস্ট: " + (stream.display_name || stream.member_id || "সদস্য");
+
+      const button = document.createElement("button");
+      button.textContent = "লাইভ দেখুন";
+      button.disabled = !!liveRoom;
+
+      button.onclick = () => joinLive(stream.id);
+
+      item.appendChild(title);
+      item.appendChild(host);
+      item.appendChild(button);
+      container.appendChild(item);
+    });
+
+  }catch(error){
+    container.textContent = "লাইভ তালিকা পাওয়া যায়নি: " + error.message;
+  }
+}
+
+async function joinLive(id){
+  if(liveRoom){
+    alert("আগে বর্তমান লাইভ থেকে বের হন।");
+    return;
+  }
+
+  if(!window.LivekitClient){
+    alert("LiveKit SDK লোড হয়নি।");
+    return;
+  }
+
+  try{
+    const data = await api(
+      "/api/live/" + encodeURIComponent(id) + "/join",
+      {
+        method: "POST",
+        body: JSON.stringify({})
+      }
+    );
+
+    liveRoom = new LivekitClient.Room({
+      adaptiveStream: true,
+      dynacast: true
+    });
+
+    liveRole = "viewer";
+    currentLiveId = id;
+
+    liveRoom.on(
+      LivekitClient.RoomEvent.TrackSubscribed,
+      track => handleSubscribed(track)
+    );
+
+    await liveRoom.connect(data.serverUrl, data.token);
+
+    const remoteContainer = document.getElementById("remoteVideo");
+    remoteContainer.innerHTML = "";
+
+    liveRoom.remoteParticipants.forEach(participant => {
+      participant.trackPublications.forEach(publication => {
+        if(publication.track && publication.isSubscribed){
+          attachTrack(publication.track, "remoteVideo");
+        }
+      });
+    });
+
+    document.getElementById("viewerCard").style.display = "block";
+    showPage("live");
+
+  }catch(error){
+    console.error("Join live error:", error);
+    alert("লাইভে যোগ দেওয়া যায়নি: " + error.message);
+
+    if(liveRoom){
+      liveRoom.disconnect();
+      liveRoom = null;
+    }
+
+    currentLiveId = null;
+    liveRole = null;
+  }
+}
+
+async function leaveLive(){
+  if(liveRoom){
+    liveRoom.disconnect();
+    liveRoom = null;
+  }
+
+  currentLiveId = null;
+  liveRole = null;
+
+  document.getElementById("localVideo").innerHTML =
+    "ক্যামেরা চালু হলে আপনার ভিডিও এখানে দেখা যাবে।";
+
+  document.getElementById("remoteVideo").innerHTML =
+    "ভিডিও এখানে দেখা যাবে।";
+
+  document.getElementById("viewerCard").style.display = "none";
+  document.getElementById("endLiveButton").disabled = true;
+  document.getElementById("micButton").disabled = true;
+  document.getElementById("cameraButton").disabled = true;
+
+  loadLiveStreams();
+}
+
+async function toggleMic(){
+  if(!liveRoom || liveRole !== "host") return;
+
+  try{
+    micEnabled = !micEnabled;
+    await liveRoom.localParticipant.setMicrophoneEnabled(micEnabled);
+
+    document.getElementById("micButton").textContent =
+      micEnabled ? "🎤 মাইক্রোফোন বন্ধ" : "🔇 মাইক্রোফোন চালু";
+  }catch(error){
+    micEnabled = !micEnabled;
+    alert("মাইক্রোফোন পরিবর্তন করা যায়নি।");
+  }
+}
+
+async function toggleCamera(){
+  if(!liveRoom || liveRole !== "host") return;
+
+  try{
+    cameraEnabled = !cameraEnabled;
+    await liveRoom.localParticipant.setCameraEnabled(cameraEnabled);
+
+    document.getElementById("cameraButton").textContent =
+      cameraEnabled ? "📷 ক্যামেরা বন্ধ" : "📷 ক্যামেরা চালু";
+  }catch(error){
+    cameraEnabled = !cameraEnabled;
+    alert("ক্যামেরা পরিবর্তন করা যায়নি।");
+  }
+}
+
+// ১০টি MLM লেভেল প্রদর্শন
 const levels = document.getElementById("levels");
+
 for(let i = 1; i <= 10; i++){
   const p = document.createElement("p");
   p.textContent = "লেভেল " + i;
-  p.setAttribute("data-level", i);
   levels.appendChild(p);
 }
 
