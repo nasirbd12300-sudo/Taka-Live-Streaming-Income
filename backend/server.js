@@ -42,7 +42,8 @@ const pool = process.env.DATABASE_URL
 app.locals.pool = pool;
 
 // Authentication API
-app.use("/api/auth", require("./auth"));
+const authRouter = require("./auth");
+app.use("/api/auth", authRouter);
 
 // Admin API
 app.use("/api/admin", require("./admin"));
@@ -62,12 +63,10 @@ app.get("/admin", (req, res) => {
   res.sendFile(path.join(__dirname, "../admin.html"));
 });
 
-// Home
-app.get("/", (req, res) => {
-  res.json({
-    app: "Taka Live Streaming Income",
-    status: "Server is running"
-  });
+// Protected Home Page
+app.get("/", authRouter.requireAuth, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.sendFile(path.join(__dirname, "../index.html"));
 });
 
 // Server Health
