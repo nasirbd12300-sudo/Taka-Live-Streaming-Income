@@ -3,7 +3,6 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Automatic member ID sequence
 CREATE SEQUENCE IF NOT EXISTS member_id_seq
 START WITH 100001;
 
@@ -16,7 +15,7 @@ CREATE TABLE IF NOT EXISTS countries (
   legal_reviewed_at TIMESTAMPTZ
 );
 
--- Users and registration
+-- Users
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   member_id TEXT UNIQUE DEFAULT (
@@ -38,16 +37,12 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Compatibility for existing databases
-ALTER TABLE users
-ADD COLUMN IF NOT EXISTS member_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS member_id TEXT;
 
--- Generate IDs for existing members
 UPDATE users
 SET member_id = 'TL' || nextval('member_id_seq')::TEXT
 WHERE member_id IS NULL;
 
--- Continue sequence after existing IDs
 SELECT setval(
   'member_id_seq',
   GREATEST(
@@ -61,17 +56,13 @@ SELECT setval(
       100000
     ),
     (
-      SELECT CASE
-        WHEN is_called THEN last_value
-        ELSE 100000
-      END
+      SELECT CASE WHEN is_called THEN last_value ELSE 100000 END
       FROM member_id_seq
     )
   ),
   TRUE
 );
 
--- Automatic ID for new members
 ALTER TABLE users
 ALTER COLUMN member_id
 SET DEFAULT ('TL' || nextval('member_id_seq')::TEXT);
@@ -79,7 +70,7 @@ SET DEFAULT ('TL' || nextval('member_id_seq')::TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS users_member_id_unique
 ON users(member_id);
 
--- OTP table (SMS verification currently disabled)
+-- OTP
 CREATE TABLE IF NOT EXISTS phone_otps (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   phone TEXT NOT NULL,
@@ -93,6 +84,25 @@ CREATE TABLE IF NOT EXISTS phone_otps (
 
 CREATE INDEX IF NOT EXISTS idx_phone_otps_phone
 ON phone_otps(phone, created_at DESC);
+
+-- Live streaming sessions
+CREATE TABLE IF NOT EXISTS live_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  host_user_id UUID NOT NULL REFERENCES users(id),
+  title VARCHAR(100) NOT NULL,
+  room_name TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'live'
+    CHECK (status IN ('live','ended')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ended_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_sessions_status_created
+ON live_sessions(status, created_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_live_per_host
+ON live_sessions(host_user_id)
+WHERE status = 'live';
 
 -- Products and services
 CREATE TABLE IF NOT EXISTS products_services (
@@ -135,7 +145,6 @@ CREATE TABLE IF NOT EXISTS commission_plans (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Ten commission levels
 CREATE TABLE IF NOT EXISTS commission_rates (
   plan_id UUID NOT NULL REFERENCES commission_plans(id),
   level SMALLINT NOT NULL CHECK (level BETWEEN 1 AND 10),
@@ -187,7 +196,6 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Compatibility for existing databases
 ALTER TABLE admin_audit_log
 ALTER COLUMN admin_user_id DROP NOT NULL;
 
