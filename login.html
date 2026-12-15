@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taka Live - Login</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#f1f4fa;
+  font-family:Arial,sans-serif;
+  color:#222;
+}
+.container{
+  max-width:430px;
+  margin:50px auto;
+  padding:25px;
+  background:white;
+  border-radius:18px;
+  box-shadow:0 5px 25px #0001;
+}
+.logo{
+  text-align:center;
+  color:#6741d9;
+  font-size:28px;
+  font-weight:bold;
+}
+h2{text-align:center}
+.sub{text-align:center;color:#777}
+label{
+  display:block;
+  margin:16px 0 6px;
+  font-weight:bold;
+}
+input{
+  width:100%;
+  padding:13px;
+  border:1px solid #ddd;
+  border-radius:9px;
+  font-size:16px;
+}
+button{
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:9px;
+  background:#6741d9;
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+  margin-top:20px;
+}
+button:disabled{opacity:.6}
+#message{
+  text-align:center;
+  margin-top:15px;
+  line-height:1.5;
+}
+a{color:#6741d9}
+.links{text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">Taka Live</div>
+  <h2>অ্যাকাউন্টে লগইন করুন</h2>
+  <p class="sub">Taka Live Streaming Income</p>
+
+  <form id="loginForm">
+    <label>মোবাইল নম্বর</label>
+    <input id="phone" type="tel"
+      placeholder="01XXXXXXXXX" required>
+
+    <label>পাসওয়ার্ড</label>
+    <input id="password" type="password"
+      required>
+
+    <button id="loginButton" type="submit">
+      লগইন করুন
+    </button>
+  </form>
+
+  <div id="message" role="status"></div>
+
+  <div class="links">
+    নতুন অ্যাকাউন্ট নেই?
+    <a href="/register">রেজিস্ট্রেশন করুন</a>
+  </div>
+</div>
+
+<script>
+document.getElementById("loginForm")
+.addEventListener("submit", async function(e){
+  e.preventDefault();
+
+  const button = document.getElementById("loginButton");
+  const message = document.getElementById("message");
+
+  button.disabled = true;
+  message.textContent = "লগইন হচ্ছে...";
+
+  try {
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        phone: document.getElementById("phone").value.trim(),
+        password: document.getElementById("password").value
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "লগইন ব্যর্থ হয়েছে");
+    }
+
+    message.textContent = "লগইন সফল হয়েছে! সদস্য আইডি: " +
+      data.user.member_id;
+
+  } catch(error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+  </html>
+  
