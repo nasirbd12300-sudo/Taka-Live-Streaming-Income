@@ -1,3 +1,4 @@
+
 const express = require("express");
 const crypto = require("crypto");
 const { promisify } = require("util");
@@ -11,6 +12,7 @@ const COOKIE_NAME = "taka_live_session";
 async function hashPassword(password) {
   const salt = crypto.randomBytes(16);
   const hash = await scrypt(password, salt, 64);
+
   return `${salt.toString("hex")}:${hash.toString("hex")}`;
 }
 
@@ -29,10 +31,12 @@ function getSessionSecret() {
 }
 
 function createSession(user) {
-  const payload = Buffer.from(JSON.stringify({
-    id: user.id,
-    exp: Date.now() + SESSION_DURATION
-  })).toString("base64url");
+  const payload = Buffer.from(
+    JSON.stringify({
+      id: user.id,
+      exp: Date.now() + SESSION_DURATION
+    })
+  ).toString("base64url");
 
   const signature = crypto
     .createHmac("sha256", getSessionSecret())
@@ -69,12 +73,16 @@ function verifySession(token) {
       Buffer.from(payload, "base64url").toString("utf8")
     );
 
-    if (!data.id || !data.exp || data.exp < Date.now()) {
+    if (
+      !data.id ||
+      !Number.isFinite(data.exp) ||
+      data.exp < Date.now()
+    ) {
       return null;
     }
 
     return data;
-  } catch {
+  } catch (error) {
     return null;
   }
 }
@@ -84,6 +92,7 @@ function getCookie(req, name) {
 
   for (const item of cookies.split(";")) {
     const index = item.indexOf("=");
+
     if (index < 0) continue;
 
     const key = item.slice(0, index).trim();
@@ -96,7 +105,8 @@ function getCookie(req, name) {
 }
 
 function setSessionCookie(res, token) {
-  let cookie = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`;
+  let cookie =
+    `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`;
 
   if (process.env.NODE_ENV === "production") {
     cookie += "; Secure";
@@ -106,7 +116,8 @@ function setSessionCookie(res, token) {
 }
 
 function clearSessionCookie(res) {
-  let cookie = `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+  let cookie =
+    `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 
   if (process.env.NODE_ENV === "production") {
     cookie += "; Secure";
@@ -119,6 +130,7 @@ function clearSessionCookie(res) {
 async function requireAuth(req, res, next) {
   try {
     const pool = req.app.locals.pool;
+
     if (!pool) {
       return res.status(500).json({
         success: false,
@@ -136,8 +148,9 @@ async function requireAuth(req, res, next) {
       });
     }
 
+    // phone যুক্ত করা হয়েছে
     const result = await pool.query(
-      `SELECT id, member_id, display_name, account_status
+      `SELECT id, member_id, display_name, phone, account_status
        FROM users
        WHERE id = $1`,
       [session.id]
@@ -156,7 +169,9 @@ async function requireAuth(req, res, next) {
     }
 
     req.user = result.rows[0];
-    next();
+
+    return next();
+
   } catch (error) {
     console.error("Session verification error:", error.message);
 
@@ -178,11 +193,12 @@ router.post("/register", async (req, res) => {
     });
   }
 
-  const { phone, display_name, password } = req.body;
+  const { phone, display_name, password } = req.body || {};
 
-  const referralCode = typeof req.body.referral_code === "string"
-    ? req.body.referral_code.trim().toUpperCase()
-    : "";
+  const referralCode =
+    typeof req.body?.referral_code === "string"
+      ? req.body.referral_code.trim().toUpperCase()
+      : "";
 
   if (!phone || !display_name || !password) {
     return res.status(400).json({
@@ -191,8 +207,19 @@ router.post("/register", async (req, res) => {
     });
   }
 
-  const cleanPhone = String(phone).replace(/[\s-]/g, "");
-  const cleanName = String(display_name).trim();
+  if (
+    typeof phone !== "string" ||
+    typeof display_name !== "string" ||
+    typeof password !== "string"
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "সঠিক তথ্য দিন"
+    });
+  }
+
+  const cleanPhone = phone.replace(/[\s-]/g, "");
+  const cleanName = display_name.trim();
 
   if (!/^\+?[0-9]{10,15}$/.test(cleanPhone)) {
     return res.status(400).json({
@@ -201,7 +228,7 @@ router.post("/register", async (req, res) => {
     });
   }
 
-  if (typeof password !== "string" || password.length < 10) {
+  if (password.length < 10) {
     return res.status(400).json({
       success: false,
       message: "পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে"
@@ -219,13 +246,15 @@ router.post("/register", async (req, res) => {
 
   try {
     client = await pool.connect();
+
     await client.query("BEGIN");
 
     let referredBy = null;
 
     if (referralCode) {
       const parent = await client.query(
-        `SELECT id FROM users
+        `SELECT id
+         FROM users
          WHERE UPPER(referral_code) = $1
          LIMIT 1`,
         [referralCode]
@@ -291,6 +320,7 @@ router.post("/register", async (req, res) => {
       success: false,
       message: "অ্যাকাউন্ট তৈরি করা যায়নি"
     });
+
   } finally {
     if (client) client.release();
   }
@@ -307,16 +337,21 @@ router.post("/login", async (req, res) => {
     });
   }
 
-  const { phone, password } = req.body;
+  const { phone, password } = req.body || {};
 
-  if (!phone || typeof password !== "string") {
+  if (
+    typeof phone !== "string" ||
+    typeof password !== "string" ||
+    !phone.trim() ||
+    !password
+  ) {
     return res.status(400).json({
       success: false,
       message: "মোবাইল নম্বর ও পাসওয়ার্ড দিন"
     });
   }
 
-  const cleanPhone = String(phone).replace(/[\s-]/g, "");
+  const cleanPhone = phone.replace(/[\s-]/g, "");
 
   try {
     const result = await pool.query(
@@ -345,8 +380,12 @@ router.post("/login", async (req, res) => {
 
     const [saltHex, hashHex] = user.password_hash.split(":");
 
-    if (!saltHex || !hashHex || !/^[0-9a-f]+$/i.test(saltHex) ||
-        !/^[0-9a-f]+$/i.test(hashHex)) {
+    if (
+      !saltHex ||
+      !hashHex ||
+      !/^[0-9a-f]+$/i.test(saltHex) ||
+      !/^[0-9a-f]+$/i.test(hashHex)
+    ) {
       return res.status(401).json({
         success: false,
         message: "মোবাইল নম্বর অথবা পাসওয়ার্ড ভুল"
@@ -387,6 +426,7 @@ router.post("/login", async (req, res) => {
     }
 
     const token = createSession(user);
+
     setSessionCookie(res, token);
 
     return res.json({
@@ -412,9 +452,17 @@ router.post("/login", async (req, res) => {
 
 // লগইন করা সদস্যের তথ্য
 router.get("/me", requireAuth, (req, res) => {
-  res.json({
+  res.setHeader("Cache-Control", "no-store");
+
+  return res.json({
     success: true,
-    user: req.user
+    user: {
+      id: req.user.id,
+      member_id: req.user.member_id,
+      display_name: req.user.display_name,
+      phone: req.user.phone,
+      account_status: req.user.account_status
+    }
   });
 });
 
@@ -422,7 +470,7 @@ router.get("/me", requireAuth, (req, res) => {
 router.post("/logout", (req, res) => {
   clearSessionCookie(res);
 
-  res.json({
+  return res.json({
     success: true,
     message: "লগআউট সফল হয়েছে"
   });
@@ -431,4 +479,4 @@ router.post("/logout", (req, res) => {
 router.requireAuth = requireAuth;
 
 module.exports = router;
-        
+      
